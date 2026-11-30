@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="f1_carbon">#FF1B1C1E</color>
+    <color name="f1_carbon_elevated">#FF323230</color>
+    <color name="f1_racing_red">#FFE10600</color>
+    <color name="f1_silver">#FFC9C9C4</color>
+    <color name="f1_chalk">#FFF5F5F2</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

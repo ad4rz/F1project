@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:gravity="fill" android:drawable="@drawable/f1_logo_ink" />
+    <item android:gravity="fill" android:drawable="@drawable/f1_logo_red" />
+</layer-list>
