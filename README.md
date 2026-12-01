@@ -70,20 +70,9 @@ Kilka decyzji projektowych:
 
 ### Wymagania
 
-- Android Studio (wersja obsługująca AGP 8.13) oraz JDK 17
 - Urządzenie lub emulator z Androidem 7.0 (API 24) lub nowszym
 - Dostęp do internetu przy pierwszym uruchomieniu
 
-### Kroki
-
-```bash
-git clone <adres-repozytorium>
-cd F1project
-./gradlew assembleDebug        # Windows: gradlew.bat assembleDebug
-./gradlew installDebug         # instalacja na podłączonym urządzeniu / emulatorze
-```
-
-Możesz też otworzyć projekt w Android Studio i uruchomić konfigurację `app`.
 
 ### Uprawnienia
 
