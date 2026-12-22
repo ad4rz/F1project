@@ -43,36 +43,39 @@ Aplikacja nie wymaga kluczy API.
 
 ## Architektura
 
-Projekt jest podzielony na trzy warstwy w stylu MVVM z jednokierunkowym przepływem danych:
+Aplikacja korzysta z MVVM. Ekrany Compose przekazują zdarzenia do ViewModeli i obserwują ich `StateFlow` przez `collectAsStateWithLifecycle()`. ViewModele zarządzają stanem ekranu, a repozytoria odpowiadają za pobieranie danych i obsługę pamięci podręcznej.
 
-```
-app/src/main/java/com/example/f1project/
-├── data/            # repozytoria, klienty Retrofit, DTO, polityka cache
-│   └── remote/      #   F1ApiService, OpenF1ApiService, F1Services (OkHttp + cache)
-├── domain/          # modele domenowe, mappery DTO → model, logika sesji
-├── ui/              # ekrany Compose + ViewModele
-│   ├── start/  standings/  calendar/  results/  profile/  settings/
-│   └── theme/       #   motyw, układ responsywny, wspólne komponenty
-├── notifications/   # alarmy, powiadomienia, koordynator przypomnień, odzyskiwanie po restarcie
-├── widget/          # widżet Glance i worker aktualizujący
-└── util/            # formatowanie liczb i czasu, LatestRequest
-```
+| Pakiet | Odpowiedzialność |
+| --- | --- |
+| `data` i `data.remote` | Klienci Retrofit, DTO, walidacja JSON, cache oraz łączenie odpowiedzi z API |
+| `domain` | Modele, mapowanie wyników, obliczenia statystyk i terminów sesji |
+| `ui` | Ekrany Compose, ViewModele i komponenty wspólne |
+| `notifications` | Ustawienia powiadomień, alarmy i przywracanie przypomnień |
+| `widget` | Widżet Glance i aktualizacje w tle |
+| `util` | Formatowanie liczb i czasu oraz anulowanie poprzedniego żądania |
 
-Kilka decyzji projektowych:
+### Sezony i harmonogram
 
-- **Wynik operacji jako typ** – repozytoria zwracają `RepositoryResult` (sukces / błąd z komunikatem), więc UI nie obsługuje wyjątków.
-- **Polityka cache w jednym miejscu** – sezony zakończone są cache'owane 30 dni, bieżący 5 minut; odpowiedzi z błędami nie trafiają do cache. Dostępne są osobne klienty: standardowy, wymuszający sieć (odświeżanie) i tylko-cache (widżet).
-- **`LatestRequest`** – nowe zapytanie anuluje poprzednie, dzięki czemu szybka zmiana sezonu nie nadpisze ekranu starszą odpowiedzią.
-- **Jeden próg czasu dla odliczania i alarmów** – `nextSessions(races, clock, lead)` obsługuje zarówno licznik na ekranie startowym, jak i przypomnienia z wyprzedzeniem.
-- **Wstrzykiwany `Clock`** – logika zależna od czasu jest deterministycznie testowalna.
+`SeasonViewModel` przechowuje wybrany sezon w `SavedStateHandle`. Kalendarz i lista wyników mają osobne instancje `ScheduleViewModel` przypisane do swoich ekranów w nawigacji. Kalendarz pokazuje wszystkie rundy, a wyniki pokazują rundy z dostępnymi rezultatami, zaczynając od najnowszej. `LatestRequest` anuluje poprzednie pobranie przy zmianie sezonu. Po nieudanym odświeżeniu pozostają widoczne dane z tego samego sezonu.
+
+### Profile kierowców i zespołów
+
+`F1Repository.getProfile` pobiera równolegle szczegóły, klasyfikację, wyniki wyścigów, kwalifikacje i sprinty. Błąd pobierania wyników wyścigów przerywa ładowanie. Gdy zabraknie danych o kwalifikacjach lub sprintach, aplikacja może wyświetlić częściowy profil.
+
+`ProfileViewModel` udostępnia trzy stany ekranu — ładowanie, błąd lub dane. `ProfileScreen` pokazuje wspólny nagłówek i statystyki. Kierowca i zespół mają osobne karty z wynikami. Kwalifikacje do sprintu z OpenF1 mogą pojawić się później. O liczbie punktów pokazywanej na ekranie decyduje oficjalna klasyfikacja. Brak punktacji jest oznaczony kreską.
+
+### Dane offline i przypomnienia
+
+OkHttp przechowuje poprawne odpowiedzi dla zakończonych sezonów przez 30 dni, a dla bieżącego sezonu przez 5 minut. Ręczne odświeżenie wymusza próbę pobrania danych z sieci, jeśli jest dostępna. Widżet najpierw sprawdza pamięć podręczną. Ekran startowy i przypomnienia wybierają najbliższą sesję za pomocą `nextSessions`. Parametry `Clock` i `lead` pozwalają sprawdzić w testach konkretną godzinę i wyprzedzenie alarmu.
 
 ## Uruchomienie
 
-### Wymagania
+Otwórz w Android Studio katalog zawierający `settings.gradle.kts`. Do budowania projektu użyj JDK 17 i Android SDK 36. Projekt zawiera Gradle Wrapper.
+
+### Wymagania aplikacji
 
 - Urządzenie lub emulator z Androidem 7.0 (API 24) lub nowszym
 - Dostęp do internetu przy pierwszym uruchomieniu
-
 
 ### Uprawnienia
 
@@ -83,14 +86,18 @@ Kilka decyzji projektowych:
 | `SCHEDULE_EXACT_ALARM` | dokładne przypomnienia (Android 12+); bez zgody aplikacja przechodzi na alarmy niedokładne |
 | `RECEIVE_BOOT_COMPLETED` | przywrócenie alarmów po restarcie urządzenia |
 
-## Testy
+## Budowanie i testy
+
+Na Windowsie użyj `.\gradlew.bat` zamiast `./gradlew`.
 
 ```bash
+./gradlew assembleDebug              # kompilacja APK do testów
+./gradlew lintDebug                  # analiza statyczna Android Lint
 ./gradlew testDebugUnitTest          # testy jednostkowe (JVM)
 ./gradlew connectedDebugAndroidTest  # testy instrumentalne (wymagają urządzenia)
 ```
 
-Testy jednostkowe obejmują m.in. parsowanie odpowiedzi API, repozytoria, mappery, logikę harmonogramu i sesji, koordynator przypomnień oraz ViewModele kalendarza, klasyfikacji i profilu kierowcy.
+Testy jednostkowe obejmują m.in. parsowanie odpowiedzi API, repozytoria, mappery, logikę harmonogramu i sesji, koordynator przypomnień oraz ViewModele harmonogramu, klasyfikacji i obu profili.
 
 ## Autor
 

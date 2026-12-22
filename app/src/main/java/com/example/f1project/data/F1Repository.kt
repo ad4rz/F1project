@@ -2,19 +2,16 @@ package com.example.f1project.data
 
 import android.content.Context
 import com.example.f1project.R
-import com.example.f1project.data.remote.ApiConstructorDetailResponse
-import com.example.f1project.data.remote.ApiConstructorResultsResponse
-import com.example.f1project.data.remote.ApiDriverDetailResponse
-import com.example.f1project.data.remote.ApiDriverResultsResponse
-import com.example.f1project.data.remote.ApiQualifyingResponse
-import com.example.f1project.data.remote.ApiRaceResponse
 import com.example.f1project.data.remote.ApiResponse
-import com.example.f1project.data.remote.ApiResultsResponse
-import com.example.f1project.data.remote.ApiSeasonQualifyingResponse
-import com.example.f1project.data.remote.ApiSeasonSprintResponse
 import com.example.f1project.data.remote.F1ApiService
 import com.example.f1project.data.remote.NetworkUtils
+import com.example.f1project.data.remote.ProfileDetail
+import com.example.f1project.domain.mapper.RaceMapper
+import com.example.f1project.domain.mapper.toFiniteDoubleOrNull
+import com.example.f1project.domain.model.DomainRace
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import retrofit2.HttpException
@@ -32,105 +29,85 @@ class F1Repository(
     suspend fun getRaceSchedule(
         season: String,
         forceRefresh: Boolean = false,
-        cacheOnly: Boolean    = false
-    ): RepositoryResult<ApiRaceResponse> {
+        cacheOnly: Boolean = false
+    ): RepositoryResult<List<DomainRace>> {
         val result = fetchWithCache(forceRefresh, cacheOnly) { it.getRaceSchedule(season) }
-        val races = result.dataOrNull()?.mrData?.raceTable?.races ?: return result
+        if (result is RepositoryResult.Error) return result
+        val races = result.requireData().mrData.raceTable.races
         val rounds = races.map { it.round.toIntOrNull() }
         if (rounds.any { it == null || it <= 0 } || rounds.distinct().size != rounds.size) {
             return RepositoryResult.Error(context.getString(R.string.invalid_schedule))
         }
-        return result
+        val schedule = RaceMapper.mapList(races)
+        return if (result is RepositoryResult.Cached) RepositoryResult.Cached(schedule)
+        else RepositoryResult.Fresh(schedule)
     }
 
     suspend fun getDriverStandings(
         season: String,
-        forceRefresh: Boolean = false,
-        cacheOnly: Boolean    = false
+        forceRefresh: Boolean = false
     ): RepositoryResult<ApiResponse> =
-        fetchWithCache(forceRefresh, cacheOnly) { it.getDriverStandings(season) }
+        fetchWithCache(forceRefresh) { it.getDriverStandings(season) }
 
     suspend fun getConstructorStandings(
         season: String,
-        forceRefresh: Boolean = false,
-        cacheOnly: Boolean    = false
+        forceRefresh: Boolean = false
     ): RepositoryResult<ApiResponse> =
-        fetchWithCache(forceRefresh, cacheOnly) { it.getConstructorStandings(season) }
+        fetchWithCache(forceRefresh) { it.getConstructorStandings(season) }
 
-    suspend fun getRaceResults(
-        season: String,
-        round: String,
-        forceRefresh: Boolean = false
-    ): RepositoryResult<ApiResultsResponse> =
-        fetchWithCache(forceRefresh) { it.getRaceResults(season, round) }
+    suspend fun getRaceResults(season: String, round: String) =
+        fetchWithCache { it.getRaceResults(season, round) }
 
-    suspend fun getQualifyingResults(
-        season: String,
-        round: String,
-        forceRefresh: Boolean = false
-    ): RepositoryResult<ApiQualifyingResponse> =
-        fetchWithCache(forceRefresh) { it.getQualifyingResults(season, round) }
+    suspend fun getQualifyingResults(season: String, round: String) =
+        fetchWithCache { it.getQualifyingResults(season, round) }
 
-    suspend fun getSprintResults(
-        season: String,
-        round: String,
-        forceRefresh: Boolean = false
-    ): RepositoryResult<ApiResultsResponse> =
-        fetchWithCache(forceRefresh) { it.getSprintResults(season, round) }
+    suspend fun getSprintResults(season: String, round: String) =
+        fetchWithCache { it.getSprintResults(season, round) }
 
-    suspend fun getDriverDetail(
-        driverId: String,
-        forceRefresh: Boolean = false
-    ): RepositoryResult<ApiDriverDetailResponse> =
-        fetchWithCache(forceRefresh) { it.getDriverDetail(driverId) }
+    internal suspend fun getProfile(type: ProfileType, id: String, season: String): ProfileData =
+        coroutineScope {
+            val results = async { fetchWithCache { it.getSeasonResults(season, type.path, id) } }
+            val qualifying = async { fetchWithCache { it.getSeasonQualifying(season, type.path, id) } }
+            val sprints = async { fetchWithCache { it.getSeasonSprints(season, type.path, id) } }
+            val standings = async {
+                when (type) {
+                    ProfileType.DRIVER -> getDriverStandings(season)
+                    ProfileType.CONSTRUCTOR -> getConstructorStandings(season)
+                }.requireData().standingsFor(season)
+            }
 
-    suspend fun getDriverSeasonResults(
-        season: String,
-        driverId: String,
-        forceRefresh: Boolean = false
-    ): RepositoryResult<ApiDriverResultsResponse> =
-        fetchWithCache(forceRefresh) { it.getDriverSeasonResults(season, driverId) }
+            val detail = profileDetail(type, id)
+            val table = standings.await()
+            val driver = table?.driverStandings?.firstOrNull { it.driver.driverId == id }
+            val points = when (type) {
+                ProfileType.DRIVER -> driver?.points
+                ProfileType.CONSTRUCTOR -> table?.constructorStandings
+                    ?.firstOrNull { it.constructor.constructorId == id }?.points
+            }
 
-    suspend fun getConstructorDetail(
-        constructorId: String,
-        forceRefresh: Boolean = false
-    ): RepositoryResult<ApiConstructorDetailResponse> =
-        fetchWithCache(forceRefresh) { it.getConstructorDetail(constructorId) }
+            val races = results.await().requireData().mrData.raceTable.races
+            if (races.any { it.results.isNullOrEmpty() }) {
+                throw IOException(context.getString(R.string.profile_incomplete))
+            }
+            // Brak kwalifikacji lub sprintów nie unieważnia wyników wyścigów.
+            ProfileData(
+                detail = detail,
+                team = driver?.constructors?.firstOrNull()?.name.orEmpty(),
+                seasonPoints = points.toFiniteDoubleOrNull(),
+                races = races,
+                qualifying = qualifying.await().dataOrNull()?.mrData?.raceTable?.races,
+                sprints = sprints.await().dataOrNull()?.mrData?.raceTable?.races
+            )
+        }
 
-    suspend fun getConstructorSeasonResults(
-        season: String,
-        constructorId: String,
-        forceRefresh: Boolean = false
-    ): RepositoryResult<ApiConstructorResultsResponse> =
-        fetchWithCache(forceRefresh) { it.getConstructorSeasonResults(season, constructorId) }
-
-    suspend fun getDriverSeasonQualifying(
-        season: String,
-        driverId: String,
-        forceRefresh: Boolean = false
-    ): RepositoryResult<ApiSeasonQualifyingResponse> =
-        fetchWithCache(forceRefresh) { it.getDriverSeasonQualifying(season, driverId) }
-
-    suspend fun getDriverSeasonSprints(
-        season: String,
-        driverId: String,
-        forceRefresh: Boolean = false
-    ): RepositoryResult<ApiSeasonSprintResponse> =
-        fetchWithCache(forceRefresh) { it.getDriverSeasonSprints(season, driverId) }
-
-    suspend fun getConstructorSeasonQualifying(
-        season: String,
-        constructorId: String,
-        forceRefresh: Boolean = false
-    ): RepositoryResult<ApiSeasonQualifyingResponse> =
-        fetchWithCache(forceRefresh) { it.getConstructorSeasonQualifying(season, constructorId) }
-
-    suspend fun getConstructorSeasonSprints(
-        season: String,
-        constructorId: String,
-        forceRefresh: Boolean = false
-    ): RepositoryResult<ApiSeasonSprintResponse> =
-        fetchWithCache(forceRefresh) { it.getConstructorSeasonSprints(season, constructorId) }
+    private suspend fun profileDetail(type: ProfileType, id: String): ProfileDetail = when (type) {
+        ProfileType.DRIVER -> fetchWithCache { it.getDriverDetail(id) }.requireData()
+            .mrData.driverTable.drivers.firstOrNull()
+            ?: throw IOException(context.getString(R.string.profile_driver_missing))
+        ProfileType.CONSTRUCTOR -> fetchWithCache { it.getConstructorDetail(id) }.requireData()
+            .mrData.constructorTable.constructors.firstOrNull()
+            ?: throw IOException(context.getString(R.string.profile_team_missing))
+    }
 
     private suspend fun <T> fetchWithCache(
         forceRefresh: Boolean = false,

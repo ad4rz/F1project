@@ -1,13 +1,14 @@
 package com.example.f1project.widget
 
-import com.example.f1project.domain.NextSessions
 import android.content.Context
+import androidx.core.content.edit
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.work.*
 import com.example.f1project.F1App
 import com.example.f1project.R
 import com.example.f1project.data.dataOrNull
+import com.example.f1project.domain.NextSessions
 import com.example.f1project.ui.label
 import com.example.f1project.util.TimeFormatter
 import kotlinx.coroutines.CancellationException
@@ -57,7 +58,7 @@ class F1WidgetUpdateWorker(private val context: Context, params: WorkerParameter
         val now = System.currentTimeMillis()
         val elapsed = now - prefs.getLong("last_network_fetch_ms", 0L)
         if (elapsed in 0 until TimeUnit.HOURS.toMillis(1)) return null
-        prefs.edit().putLong("last_network_fetch_ms", now).apply()
+        prefs.edit { putLong("last_network_fetch_ms", now) }
         return schedule.load().dataOrNull()
     }
 

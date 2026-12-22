@@ -1,16 +1,15 @@
 package com.example.f1project.ui.standings
 
-import com.example.f1project.R
-import com.example.f1project.ui.UiError
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.f1project.R
 import com.example.f1project.data.F1Repository
 import com.example.f1project.data.RepositoryResult
 import com.example.f1project.data.dataOrNull
 import com.example.f1project.domain.mapper.StandingsMapper
 import com.example.f1project.domain.model.DomainConstructorStanding
 import com.example.f1project.domain.model.DomainDriverStanding
+import com.example.f1project.ui.UiError
 import com.example.f1project.util.LatestRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -33,23 +32,20 @@ class StandingsViewModel(private val repository: F1Repository) : ViewModel() {
     private val latestRequest = LatestRequest(viewModelScope)
     private var currentSeason: String? = null
 
-    fun loadSeason(season: String) = fetchStandings(season)
-    fun refresh(season: String) = fetchStandings(season, isRefresh = true)
-
-    private fun fetchStandings(season: String, isRefresh: Boolean = false) {
+    fun loadSeason(season: String, refresh: Boolean = false) {
         val previous = if (currentSeason == season) _uiState.value else StandingsUiState()
         currentSeason = season
         _uiState.value = previous.copy(
-            isLoading = !isRefresh, isRefreshing = isRefresh, error = null
+            isLoading = !refresh, isRefreshing = refresh, error = null
         )
         latestRequest.launch {
             try {
                 val (driverResult, constructorResult) = coroutineScope {
                     val driversDeferred = async {
-                        repository.getDriverStandings(season, forceRefresh = isRefresh)
+                        repository.getDriverStandings(season, forceRefresh = refresh)
                     }
                     val constructorsDeferred = async {
-                        repository.getConstructorStandings(season, forceRefresh = isRefresh)
+                        repository.getConstructorStandings(season, forceRefresh = refresh)
                     }
                     driversDeferred.await() to constructorsDeferred.await()
                 }
@@ -57,14 +53,12 @@ class StandingsViewModel(private val repository: F1Repository) : ViewModel() {
 
                 val drivers = driverResult.dataOrNull()?.let { response ->
                     StandingsMapper.mapDriverList(
-                        response.mrData.standingsTable.standingsLists
-                            .firstOrNull { it.season == season }?.driverStandings.orEmpty()
+                        response.standingsFor(season)?.driverStandings.orEmpty()
                     )
                 } ?: previous.drivers
                 val constructors = constructorResult.dataOrNull()?.let { response ->
                     StandingsMapper.mapConstructorList(
-                        response.mrData.standingsTable.standingsLists
-                            .firstOrNull { it.season == season }?.constructorStandings.orEmpty()
+                        response.standingsFor(season)?.constructorStandings.orEmpty()
                     )
                 } ?: previous.constructors
                 val driverError = (driverResult as? RepositoryResult.Error)?.message
@@ -90,14 +84,5 @@ class StandingsViewModel(private val repository: F1Repository) : ViewModel() {
                 )
             }
         }
-    }
-
-    companion object {
-        fun factory(repository: F1Repository): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    StandingsViewModel(repository) as T
-            }
     }
 }

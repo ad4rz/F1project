@@ -13,22 +13,18 @@ object StandingsMapper {
         return DomainDriverStanding(
             position = dto.position.toPositionOrNull(),
             points   = dto.points.toFiniteDoubleOrNull() ?: 0.0,
-            wins     = dto.wins?.toIntOrNull() ?: 0,
             driver = DomainDriver(
                 driverId     = dto.driver.driverId ?: "",
                 fullName     = "${dto.driver.givenName ?: ""} ${dto.driver.familyName ?: ""}".trim(),
-                code         = dto.driver.code ?: "",
                 number       = "",
                 nationality  = dto.driver.nationality ?: "",
-                dateOfBirth  = "",
-                wikipediaUrl = ""
+                dateOfBirth  = ""
             ),
             constructor = dto.constructors.orEmpty().firstOrNull()?.let {
                 DomainConstructor(
                     constructorId = it.constructorId ?: "",
                     name          = it.name ?: "",
-                    nationality   = it.nationality ?: "",
-                    wikipediaUrl  = ""
+                    nationality   = it.nationality ?: ""
                 )
             }
         )
@@ -41,12 +37,10 @@ object StandingsMapper {
         return DomainConstructorStanding(
             position = dto.position.toPositionOrNull(),
             points   = dto.points.toFiniteDoubleOrNull() ?: 0.0,
-            wins     = dto.wins?.toIntOrNull() ?: 0,
             constructor = DomainConstructor(
                 constructorId = dto.constructor.constructorId ?: "",
                 name          = dto.constructor.name ?: "",
-                nationality   = dto.constructor.nationality ?: "",
-                wikipediaUrl  = ""
+                nationality   = dto.constructor.nationality ?: ""
             )
         )
     }

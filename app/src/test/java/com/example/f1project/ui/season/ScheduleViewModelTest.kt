@@ -1,17 +1,13 @@
-package com.example.f1project.ui.calendar
+package com.example.f1project.ui.season
 
 import com.example.f1project.R
-import com.example.f1project.ui.UiError
 import com.example.f1project.data.F1Repository
 import com.example.f1project.data.RepositoryResult
-import com.example.f1project.data.remote.ApiRaceResponse
-import com.example.f1project.data.remote.Circuit
-import com.example.f1project.data.remote.Location
-import com.example.f1project.data.remote.MRDataRaces
-import com.example.f1project.data.remote.Race
-import com.example.f1project.data.remote.RaceTable
 import com.example.f1project.data.remote.Session
+import com.example.f1project.domain.mapper.RaceMapper
+import com.example.f1project.ui.UiError
 import com.example.f1project.util.MainDispatcherRule
+import com.example.f1project.util.raceResponse
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,24 +21,24 @@ import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class CalendarViewModelTest {
+class ScheduleViewModelTest {
 
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
     private lateinit var repository: F1Repository
-    private lateinit var viewModel: CalendarViewModel
+    private lateinit var viewModel: ScheduleViewModel
 
     @Before
     fun setUp() {
         repository = mockk()
-        viewModel = CalendarViewModel(repository)
+        viewModel = ScheduleViewModel(repository)
     }
 
     @Test
     fun `loadSeason zwraca liste wyscigow`() = runTest {
         coEvery { repository.getRaceSchedule("2025") } returns
-                RepositoryResult.Fresh(buildRaceResponse())
+                RepositoryResult.Fresh(buildSchedule())
 
         viewModel.loadSeason("2025")
 
@@ -71,7 +67,7 @@ class CalendarViewModelTest {
     @Test
     fun `loadSeason mapuje sesje wyscigu poprawnie`() = runTest {
         coEvery { repository.getRaceSchedule("2025") } returns
-                RepositoryResult.Fresh(buildRaceResponse())
+                RepositoryResult.Fresh(buildSchedule())
 
         viewModel.loadSeason("2025")
 
@@ -83,7 +79,7 @@ class CalendarViewModelTest {
     @Test
     fun `loadSeason pokazuje zapisany kalendarz`() = runTest {
         coEvery { repository.getRaceSchedule("2025") } returns
-                RepositoryResult.Cached(buildRaceResponse())
+                RepositoryResult.Cached(buildSchedule())
 
         viewModel.loadSeason("2025")
 
@@ -94,9 +90,9 @@ class CalendarViewModelTest {
     @Test
     fun `loadSeason dla roznych sezonow zwraca rozne dane`() = runTest {
         coEvery { repository.getRaceSchedule("2024") } returns
-                RepositoryResult.Fresh(buildRaceResponse(raceName = "Abu Dhabi Grand Prix 2024"))
+                RepositoryResult.Fresh(buildSchedule(raceName = "Abu Dhabi Grand Prix 2024"))
         coEvery { repository.getRaceSchedule("2025") } returns
-                RepositoryResult.Fresh(buildRaceResponse(raceName = "Bahrain Grand Prix 2025"))
+                RepositoryResult.Fresh(buildSchedule(raceName = "Bahrain Grand Prix 2025"))
 
         viewModel.loadSeason("2024")
         assertEquals("Abu Dhabi Grand Prix 2024", viewModel.uiState.value.races[0].name)
@@ -108,52 +104,20 @@ class CalendarViewModelTest {
     @Test
     fun `loadSeason poprawnie mapuje numer rundy na Int`() = runTest {
         coEvery { repository.getRaceSchedule("2025") } returns
-                RepositoryResult.Fresh(buildRaceResponse(round = "5"))
+                RepositoryResult.Fresh(buildSchedule(round = "5"))
 
         viewModel.loadSeason("2025")
 
         assertEquals(5, viewModel.uiState.value.races[0].round)
     }
 
-    private fun buildRaceResponse(
-        raceName: String = "Bahrain Grand Prix",
-        round: String = "1"
-    ): ApiRaceResponse {
-        return ApiRaceResponse(
-            mrData = MRDataRaces(
-                raceTable = RaceTable(
-                    season = "2025",
-                    races = listOf(
-                        Race(
-                            season = "2025",
-                            round = round,
-                            raceName = raceName,
-                            circuit = Circuit(
-                                circuitId = "bahrain",
-                                circuitName = "Bahrain International Circuit",
-                                location = Location(
-                                    country = "Bahrain",
-                                    locality = "Sakhir"
-                                )
-                            ),
-                            date = "2025-03-02",
-                            time = "15:00:00Z",
-                            firstPractice = Session(
-                                date = "2025-02-28",
-                                time = "11:30:00Z"
-                            ),
-                            secondPractice = null,
-                            thirdPractice = null,
-                            qualifying = Session(
-                                date = "2025-03-01",
-                                time = "15:00:00Z"
-                            ),
-                            sprint = null,
-                            sprintQualifying = null
-                        )
-                    )
-                )
+    private fun buildSchedule(raceName: String = "Bahrain Grand Prix", round: String = "1") =
+        RaceMapper.mapList(listOf(raceResponse(name = raceName).mrData.raceTable.races.single().let {
+            it.copy(
+                round = round,
+                circuit = it.circuit.copy(circuitName = "Bahrain International Circuit"),
+                firstPractice = Session("2025-02-28", "11:30:00Z"),
+                qualifying = Session("2025-03-01", "15:00:00Z")
             )
-        )
-    }
+        }))
 }

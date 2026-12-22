@@ -1,12 +1,11 @@
 package com.example.f1project.domain.mapper
 
 import com.example.f1project.data.remote.ConstructorDetail
-import com.example.f1project.data.remote.ConstructorSeasonResult
 import com.example.f1project.data.remote.DriverDetail
-import com.example.f1project.data.remote.DriverSeasonResult
 import com.example.f1project.data.remote.QualifyingResult
 import com.example.f1project.data.remote.RaceResult
 import com.example.f1project.data.remote.SeasonQualifyingRace
+import com.example.f1project.data.remote.SeasonResult
 import com.example.f1project.data.remote.SeasonSprintRace
 import com.example.f1project.domain.model.DomainConstructor
 import com.example.f1project.domain.model.DomainConstructorProfile
@@ -22,30 +21,18 @@ import java.text.Normalizer
 
 object ProfileMapper {
 
-    // Pomocnicze: indeksowanie sesji po numerze rundy
-
-    // Indeksuje kwalifikacje po numerze rundy (dane z Jolpica filtrowane po kierowcy
-    // lub zespole; dla konstruktora kierowcę wyszukujemy po driverId)
-    private fun qualifyingByRound(
-        races: List<SeasonQualifyingRace>
-    ): Map<Int, List<QualifyingResult>> {
-        val result = mutableMapOf<Int, List<QualifyingResult>>()
+    private fun qualifyingByRound(races: List<SeasonQualifyingRace>) = buildMap {
         for (race in races) {
             val round = race.round.toPositionOrNull() ?: continue
-            result[round] = race.qualifyingResults ?: emptyList()
+            put(round, race.qualifyingResults.orEmpty())
         }
-        return result
     }
 
-    private fun sprintsByRound(
-        races: List<SeasonSprintRace>
-    ): Map<Int, List<RaceResult>> {
-        val result = mutableMapOf<Int, List<RaceResult>>()
+    private fun sprintsByRound(races: List<SeasonSprintRace>) = buildMap {
         for (race in races) {
             val round = race.round.toPositionOrNull() ?: continue
-            result[round] = race.sprintResults ?: emptyList()
+            put(round, race.sprintResults.orEmpty())
         }
-        return result
     }
 
     // OpenF1 podaje pełne imię i nazwisko w innym formacie niż Jolpica
@@ -79,10 +66,11 @@ object ProfileMapper {
     fun mapDriverProfile(
         detail: DriverDetail,
         currentTeam: String,
-        seasonResults: List<DriverSeasonResult>,
+        seasonResults: List<SeasonResult>,
         qualifyingRaces: List<SeasonQualifyingRace> = emptyList(),
         sprintRaces: List<SeasonSprintRace> = emptyList(),
-        sprintQualifying: Map<Int, List<DomainResult>> = emptyMap()
+        sprintQualifying: Map<Int, List<DomainResult>> = emptyMap(),
+        standingPoints: Double? = null
     ): DomainDriverProfile {
 
         val qualiByRound  = qualifyingByRound(qualifyingRaces)
@@ -104,7 +92,6 @@ object ProfileMapper {
                 raceName     = race.raceName,
                 position     = result.position.toPositionOrNull(),
                 points       = result.points.toFiniteDoubleOrNull() ?: 0.0,
-                gridPosition = result.grid.toIntOrNull() ?: 0,
                 status       = result.status,
                 qualifyingPosition = qualiByRound[round]
                     ?.firstOrNull()?.position.toPositionOrNull(),
@@ -116,9 +103,9 @@ object ProfileMapper {
         }
 
         val stats = DomainSeasonStats(
-            points  = raceResults.sumOf { it.points } +
+            points  = standingPoints ?: (raceResults.sumOf { it.points } +
                     sprintRaces.flatMap { it.sprintResults.orEmpty() }
-                        .sumOf { it.points.toFiniteDoubleOrNull() ?: 0.0 },
+                        .sumOf { it.points.toFiniteDoubleOrNull() ?: 0.0 }),
             wins    = raceResults.count { it.position == 1 },
             podiums = raceResults.count { it.position in 1..3 }
         )
@@ -127,11 +114,9 @@ object ProfileMapper {
             driver = DomainDriver(
                 driverId     = detail.driverId,
                 fullName     = "${detail.givenName} ${detail.familyName}",
-                code         = detail.code ?: "",
                 number       = detail.permanentNumber ?: "",
                 nationality  = detail.nationality,
-                dateOfBirth  = detail.dateOfBirth ?: "",
-                wikipediaUrl = detail.url ?: ""
+                dateOfBirth  = detail.dateOfBirth ?: ""
             ),
             currentTeam = currentTeam,
             seasonStats = stats,
@@ -141,14 +126,12 @@ object ProfileMapper {
 
     // Łączy wynik wyścigu kierowcy z jego kwalifikacjami / sprintem w danej rundzie
     private fun toDriverResult(
-        result: RaceResult?,
+        result: RaceResult,
         round: Int,
         qualiByRound: Map<Int, List<QualifyingResult>>,
         sprintByRound: Map<Int, List<RaceResult>>,
         sprintQualifying: Map<Int, List<DomainResult>>
-    ): DomainDriverResult? {
-        if (result == null) return null
-
+    ): DomainDriverResult {
         val driverId   = result.driver.driverId ?: ""
         val familyName = result.driver.familyName
         val sprint = sprintByRound[round]
@@ -160,7 +143,6 @@ object ProfileMapper {
             fullName = "${result.driver.givenName.orEmpty()} ${result.driver.familyName.orEmpty()}".trim(),
             position = result.position.toPositionOrNull(),
             points   = result.points.toFiniteDoubleOrNull() ?: 0.0,
-            driverId = driverId,
             qualifyingPosition = qualifying?.position.toPositionOrNull(),
             sprintPosition = sprint?.position.toPositionOrNull(),
             sprintPoints   = sprint?.points.toFiniteDoubleOrNull(),
@@ -174,41 +156,38 @@ object ProfileMapper {
 
     fun mapConstructorProfile(
         detail: ConstructorDetail,
-        seasonResults: List<ConstructorSeasonResult>,
+        seasonResults: List<SeasonResult>,
         qualifyingRaces: List<SeasonQualifyingRace> = emptyList(),
         sprintRaces: List<SeasonSprintRace> = emptyList(),
-        sprintQualifying: Map<Int, List<DomainResult>> = emptyMap()
+        sprintQualifying: Map<Int, List<DomainResult>> = emptyMap(),
+        standingPoints: Double? = null
     ): DomainConstructorProfile {
 
         val qualiByRound  = qualifyingByRound(qualifyingRaces)
         val sprintByRound = sprintsByRound(sprintRaces)
 
         val raceResults = seasonResults.mapNotNull { race ->
-            val results = race.results ?: return@mapNotNull null
-            if (results.isEmpty()) return@mapNotNull null
+            val results = race.results.orEmpty()
+            val first = results.firstOrNull() ?: return@mapNotNull null
             val round = race.round.toPositionOrNull() ?: return@mapNotNull null
 
-            val driver1 = toDriverResult(
-                results.first(), round, qualiByRound, sprintByRound, sprintQualifying
-            ) ?: return@mapNotNull null
-            val driver2 = toDriverResult(
-                results.getOrNull(1), round, qualiByRound, sprintByRound, sprintQualifying
-            )
+            fun driverResult(result: RaceResult) =
+                toDriverResult(result, round, qualiByRound, sprintByRound, sprintQualifying)
 
             DomainConstructorRaceResult(
                 round    = round,
                 raceName = race.raceName,
-                driver1  = driver1,
-                driver2  = driver2
+                driver1  = driverResult(first),
+                driver2  = results.getOrNull(1)?.let(::driverResult)
             )
         }
 
         val allResults = seasonResults.flatMap { it.results ?: emptyList() }
 
         val stats = DomainSeasonStats(
-            points  = allResults.sumOf { it.points.toFiniteDoubleOrNull() ?: 0.0 } +
+            points  = standingPoints ?: (allResults.sumOf { it.points.toFiniteDoubleOrNull() ?: 0.0 } +
                     sprintRaces.flatMap { it.sprintResults.orEmpty() }
-                        .sumOf { it.points.toFiniteDoubleOrNull() ?: 0.0 },
+                        .sumOf { it.points.toFiniteDoubleOrNull() ?: 0.0 }),
             wins    = allResults.count { it.position.toPositionOrNull() == 1 },
             podiums = allResults.count { it.position.toPositionOrNull() in 1..3 }
         )
@@ -217,8 +196,7 @@ object ProfileMapper {
             constructor = DomainConstructor(
                 constructorId = detail.constructorId,
                 name          = detail.name,
-                nationality   = detail.nationality,
-                wikipediaUrl  = detail.url ?: ""
+                nationality   = detail.nationality
             ),
             seasonStats = stats,
             raceResults = raceResults

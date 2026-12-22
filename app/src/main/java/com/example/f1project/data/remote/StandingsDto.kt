@@ -1,4 +1,5 @@
 package com.example.f1project.data.remote
+
 import com.google.gson.annotations.SerializedName
 
 // Klasy modelu danych dla klasyfikacji kierowców i konstruktorów F1
@@ -8,7 +9,6 @@ data class Driver(
     val driverId: String?,
     val givenName: String?,
     val familyName: String?,
-    val code: String?,
     val nationality: String?
 ) : ApiDto
 
@@ -16,7 +16,6 @@ data class Driver(
 data class DriverStanding(
     val position: String?,
     val points: String?,
-    val wins: String?,
     @SerializedName("Driver")
     @RequiredField val driver: Driver,
     @SerializedName("Constructors")
@@ -28,14 +27,13 @@ data class DriverStanding(
 data class Constructor(
     val constructorId: String?,
     val name: String?,
-    val nationality: String ?
+    val nationality: String?
 ) : ApiDto
 
 // Pozycja konstruktora w klasyfikacji
 data class ConstructorStanding(
     val position: String?,
     val points: String?,
-    val wins: String?,
     @SerializedName("Constructor")
     @RequiredField val constructor: Constructor
 ) : ApiDto
@@ -63,4 +61,7 @@ data class MRData(
 data class ApiResponse(
     @SerializedName("MRData")
     @RequiredField val mrData: MRData
-) : ApiDto
+) : ApiDto {
+    fun standingsFor(season: String) =
+        mrData.standingsTable.standingsLists.firstOrNull { it.season == season }
+}

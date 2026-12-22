@@ -2,8 +2,9 @@ package com.example.f1project.data
 
 import com.example.f1project.R
 import com.example.f1project.data.remote.OpenF1ApiService
-import com.example.f1project.data.remote.SeasonHint
 import com.example.f1project.data.remote.OpenF1Session
+import com.example.f1project.data.remote.SeasonHint
+import com.example.f1project.domain.SessionKind
 import com.example.f1project.domain.mapper.OpenF1Mapper
 import com.example.f1project.domain.model.DomainResult
 import kotlinx.coroutines.CancellationException
@@ -18,12 +19,6 @@ import java.time.Clock
 import java.time.LocalDate
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
-
-data class SprintQualifyingRef(
-    val round: Int,
-    val location: String,
-    val date: String?
-)
 
 class OpenF1Repository(
     private val api: OpenF1ApiService,
@@ -41,27 +36,15 @@ class OpenF1Repository(
         repository: F1Repository,
         season: String
     ): Map<Int, List<DomainResult>> {
-        val year = season.toIntOrNull() ?: return emptyMap()
+        val year = season.toIntOrNull()?.takeIf { it >= FIRST_SEASON } ?: return emptyMap()
         val schedule = repository.getRaceSchedule(season).dataOrNull() ?: return emptyMap()
         val today = LocalDate.now(clock).toString()
-        val rounds = schedule.mrData.raceTable.races.mapNotNull { race ->
-            val date = race.sprintQualifying?.date ?: return@mapNotNull null
-            if (date > today) return@mapNotNull null
-            val round = race.round.toIntOrNull()?.takeIf { it > 0 } ?: return@mapNotNull null
-            SprintQualifyingRef(round, race.circuit.location.locality, date)
-        }
-        return getSprintQualifyingForRounds(year, rounds)
-    }
-
-    suspend fun getSprintQualifyingForRounds(
-        year: Int,
-        rounds: List<SprintQualifyingRef>
-    ): Map<Int, List<DomainResult>> {
         val results = mutableMapOf<Int, List<DomainResult>>()
-        for (ref in rounds) {
-            currentCoroutineContext().ensureActive()
-            val result = getSprintQualifyingResults(year, ref.round, ref.location, ref.date)
-            if (result is OpenF1Result.Success) results[ref.round] = result.data
+        for (race in schedule) {
+            val date = race.sessions.firstOrNull { it.kind == SessionKind.SPRINT_QUALIFYING }?.date ?: continue
+            if (date > today) continue
+            val result = getSprintQualifyingResults(year, race.round, race.locality, date)
+            if (result is OpenF1Result.Success) results[race.round] = result.data
         }
         return results
     }
@@ -74,7 +57,7 @@ class OpenF1Repository(
     ): OpenF1Result<List<DomainResult>> {
         return try {
             currentCoroutineContext().ensureActive()
-            if (year < 2023 || round <= 0) {
+            if (year < FIRST_SEASON || round <= 0) {
                 return OpenF1Result.Error(R.string.open_season)
             }
             val sessions = sessionsCache[year]?.freshValue()
@@ -170,6 +153,7 @@ class OpenF1Repository(
     }
 
     private companion object {
+        const val FIRST_SEASON = 2023
         const val CACHE_TTL_MS = 5 * 60 * 1000L
         const val MIN_CALL_INTERVAL_MS = 400L
         const val RETRY_DELAY_MS = 1500L

@@ -42,7 +42,6 @@
     <string name="nav_results">Wyniki</string>
     <string name="nav_settings">Ustawienia</string>
     <string name="back">Wróć</string>
-    <string name="no_data">Brak danych</string>
     <string name="driver">Kierowca</string>
     <string name="constructor">Zespół</string>
     <string name="points_missing">Punkty klasyfikacji są obecnie niedostępne.</string>
@@ -52,7 +51,6 @@
     <string name="points">Punkty</string>
     <string name="wins">Zwycięstwa</string>
     <string name="podium">Podium</string>
-    <string name="unknown_error">Nieznany błąd</string>
     <string name="collapse">Zwiń</string>
     <string name="expand">Rozwiń</string>
     <string name="confirm">OK</string>

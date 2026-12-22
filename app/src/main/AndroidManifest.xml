@@ -32,9 +32,7 @@
         <!-- Główna aktywność aplikacji (uruchamiana przy starcie) -->
         <activity
             android:name=".MainActivity"
-            android:exported="true"
-            android:label="@string/app_name"
-            android:theme="@style/Theme.F1Project">
+            android:exported="true">
 
             <intent-filter>
                 <!-- Określa, że jest to ekran startowy aplikacji -->

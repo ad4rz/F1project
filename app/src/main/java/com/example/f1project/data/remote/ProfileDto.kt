@@ -2,18 +2,16 @@ package com.example.f1project.data.remote
 
 import com.google.gson.annotations.SerializedName
 
-// --- Szczegóły kierowcy ---
+sealed interface ProfileDetail : ApiDto
+
 data class DriverDetail(
     @RequiredField val driverId: String,
     @RequiredField val givenName: String,
     @RequiredField val familyName: String,
     val dateOfBirth: String?,
     @RequiredField val nationality: String,
-    @SerializedName("permanentNumber")
-    val permanentNumber: String?,
-    val code: String?,
-    val url: String?
-) : ApiDto
+    val permanentNumber: String?
+) : ProfileDetail
 
 data class DriverDetailTable(
     @SerializedName("Drivers")
@@ -30,37 +28,36 @@ data class ApiDriverDetailResponse(
     @RequiredField val mrData: MRDataDriverDetail
 ) : ApiDto
 
-// --- Wyniki kierowcy w sezonie ---
-data class DriverSeasonResult(
+// Oba endpointy zwracają ten sam format wyników sezonu.
+data class SeasonResult(
     @RequiredField val round: String,
     @RequiredField val raceName: String,
     @SerializedName("Results")
     val results: List<RaceResult>?
 ) : ApiDto
 
-data class DriverResultsTable(
+data class SeasonResultsTable(
     @RequiredField val season: String,
     @SerializedName("Races")
-    @RequiredField val races: List<DriverSeasonResult>
+    @RequiredField val races: List<SeasonResult>
 ) : ApiDto
 
-data class MRDataDriverResults(
+data class MRDataSeasonResults(
     @SerializedName("RaceTable")
-    @RequiredField val raceTable: DriverResultsTable
+    @RequiredField val raceTable: SeasonResultsTable
 ) : ApiDto
 
-data class ApiDriverResultsResponse(
+data class ApiSeasonResultsResponse(
     @SerializedName("MRData")
-    @RequiredField val mrData: MRDataDriverResults
+    @RequiredField val mrData: MRDataSeasonResults
 ) : ApiDto
 
 // --- Szczegóły konstruktora ---
 data class ConstructorDetail(
     @RequiredField val constructorId: String,
     @RequiredField val name: String,
-    @RequiredField val nationality: String,
-    val url: String?
-) : ApiDto
+    @RequiredField val nationality: String
+) : ProfileDetail
 
 data class ConstructorDetailTable(
     @SerializedName("Constructors")
@@ -75,28 +72,4 @@ data class MRDataConstructorDetail(
 data class ApiConstructorDetailResponse(
     @SerializedName("MRData")
     @RequiredField val mrData: MRDataConstructorDetail
-) : ApiDto
-
-// --- Wyniki konstruktora w sezonie ---
-data class ConstructorSeasonResult(
-    @RequiredField val round: String,
-    @RequiredField val raceName: String,
-    @SerializedName("Results")
-    val results: List<RaceResult>?
-) : ApiDto
-
-data class ConstructorResultsTable(
-    @RequiredField val season: String,
-    @SerializedName("Races")
-    @RequiredField val races: List<ConstructorSeasonResult>
-) : ApiDto
-
-data class MRDataConstructorResults(
-    @SerializedName("RaceTable")
-    @RequiredField val raceTable: ConstructorResultsTable
-) : ApiDto
-
-data class ApiConstructorResultsResponse(
-    @SerializedName("MRData")
-    @RequiredField val mrData: MRDataConstructorResults
 ) : ApiDto

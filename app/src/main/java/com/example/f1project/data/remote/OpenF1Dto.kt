@@ -12,8 +12,6 @@ data class OpenF1Session(
     @RequiredField val year: Int,
     @SerializedName("location")
     val location: String?,
-    @SerializedName("country_name")
-    val countryName: String?,
     @SerializedName("circuit_short_name")
     val circuitShortName: String?,
 
@@ -26,12 +24,8 @@ data class OpenF1Driver(
     @RequiredField val driverNumber: Int,
     @SerializedName("full_name")
     @RequiredField val fullName: String,
-    @SerializedName("name_acronym")
-    val nameAcronym: String?,
     @SerializedName("team_name")
     val teamName: String?,
-    @SerializedName("team_colour")
-    val teamColour: String?,
     @SerializedName("country_code")
     val countryCode: String?,
     @SerializedName("session_key")

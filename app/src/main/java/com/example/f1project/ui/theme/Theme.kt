@@ -8,8 +8,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -64,98 +64,56 @@ object F1Brand {
     val chalk = Color(0xFFF6F5F3)
 }
 
-object F1DarkColors {
-    val primary = F1Brand.racingRed
-    val onPrimary = Color(0xFF320C0E)
-    val primaryContainer = F1Brand.racingRedDim
-    val onPrimaryContainer = Color(0xFFFFDDDB)
-    val secondary = F1Brand.silver
-    val onSecondary = F1Brand.carbon
-    val secondaryContainer = F1Brand.carbonHigh
-    val onSecondaryContainer = F1Brand.chalk
-    val background = F1Brand.carbon
-    val onBackground = F1Brand.chalk
-    val surface = F1Brand.carbonElevated
-    val onSurface = F1Brand.chalk
-    val surfaceVariant = F1Brand.carbonHigh
-    val onSurfaceVariant = F1Brand.silver
-    val outline = F1Brand.carbonLine
-    val outlineVariant = Color(0xFF42454A)
-    val error = Color(0xFFFFB4AB)
-    val onError = Color(0xFF490006)
-}
-
-object F1LightColors {
-    val primary = Color(0xFFA52229)
-    val onPrimary = Color.White
-    val primaryContainer = Color(0xFFFBE1E0)
-    val onPrimaryContainer = Color(0xFF58151A)
-    val secondary = Color(0xFF51565D)
-    val onSecondary = Color.White
-    val secondaryContainer = Color(0xFFE8E9EA)
-    val onSecondaryContainer = F1Brand.carbon
-    val background = Color(0xFFF4F4F2)
-    val onBackground = F1Brand.carbon
-    val surface = Color.White
-    val onSurface = F1Brand.carbon
-    val surfaceVariant = Color(0xFFECECEE)
-    val onSurfaceVariant = Color(0xFF53575D)
-    val outline = Color(0xFF787D82)
-    val outlineVariant = Color(0xFFD9DADD)
-    val error = Color(0xFFAA1B21)
-    val onError = Color.White
-}
-
 private val DarkColorScheme = darkColorScheme(
-    primary                = F1DarkColors.primary,
-    onPrimary              = F1DarkColors.onPrimary,
-    primaryContainer       = F1DarkColors.primaryContainer,
-    onPrimaryContainer     = F1DarkColors.onPrimaryContainer,
-    secondary              = F1DarkColors.secondary,
-    onSecondary            = F1DarkColors.onSecondary,
-    secondaryContainer     = F1DarkColors.secondaryContainer,
-    onSecondaryContainer   = F1DarkColors.onSecondaryContainer,
-    background             = F1DarkColors.background,
-    onBackground           = F1DarkColors.onBackground,
-    surface                = F1DarkColors.surface,
-    onSurface              = F1DarkColors.onSurface,
-    surfaceContainer       = F1DarkColors.surface,
-    surfaceContainerHigh   = F1DarkColors.surfaceVariant,
-    surfaceContainerHighest = F1DarkColors.surfaceVariant,
-    surfaceContainerLow    = F1DarkColors.background,
-    surfaceContainerLowest = F1DarkColors.background,
-    surfaceVariant         = F1DarkColors.surfaceVariant,
-    onSurfaceVariant       = F1DarkColors.onSurfaceVariant,
-    outline                = F1DarkColors.outline,
-    outlineVariant         = F1DarkColors.outlineVariant,
-    error                  = F1DarkColors.error,
-    onError                = F1DarkColors.onError,
+    primary                = F1Brand.racingRed,
+    onPrimary              = Color(0xFF320C0E),
+    primaryContainer       = F1Brand.racingRedDim,
+    onPrimaryContainer     = Color(0xFFFFDDDB),
+    secondary              = F1Brand.silver,
+    onSecondary            = F1Brand.carbon,
+    secondaryContainer     = F1Brand.carbonHigh,
+    onSecondaryContainer   = F1Brand.chalk,
+    background             = F1Brand.carbon,
+    onBackground           = F1Brand.chalk,
+    surface                = F1Brand.carbonElevated,
+    onSurface              = F1Brand.chalk,
+    surfaceContainer       = F1Brand.carbonElevated,
+    surfaceContainerHigh   = F1Brand.carbonHigh,
+    surfaceContainerHighest = F1Brand.carbonHigh,
+    surfaceContainerLow    = F1Brand.carbon,
+    surfaceContainerLowest = F1Brand.carbon,
+    surfaceVariant         = F1Brand.carbonHigh,
+    onSurfaceVariant       = F1Brand.silver,
+    outline                = F1Brand.carbonLine,
+    outlineVariant         = Color(0xFF42454A),
+    error                  = Color(0xFFFFB4AB),
+    onError                = Color(0xFF490006),
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary                = F1LightColors.primary,
-    onPrimary              = F1LightColors.onPrimary,
-    primaryContainer       = F1LightColors.primaryContainer,
-    onPrimaryContainer     = F1LightColors.onPrimaryContainer,
-    secondary              = F1LightColors.secondary,
-    onSecondary            = F1LightColors.onSecondary,
-    secondaryContainer     = F1LightColors.secondaryContainer,
-    onSecondaryContainer   = F1LightColors.onSecondaryContainer,
-    background             = F1LightColors.background,
-    onBackground           = F1LightColors.onBackground,
-    surface                = F1LightColors.surface,
-    onSurface              = F1LightColors.onSurface,
-    surfaceContainer       = F1LightColors.surface,
-    surfaceContainerHigh   = F1LightColors.surfaceVariant,
-    surfaceContainerHighest = F1LightColors.surfaceVariant,
-    surfaceContainerLow    = F1LightColors.background,
-    surfaceContainerLowest = F1LightColors.background,
-    surfaceVariant         = F1LightColors.surfaceVariant,
-    onSurfaceVariant       = F1LightColors.onSurfaceVariant,
-    outline                = F1LightColors.outline,
-    outlineVariant         = F1LightColors.outlineVariant,
-    error                  = F1LightColors.error,
-    onError                = F1LightColors.onError,
+    primary                = Color(0xFFA52229),
+    onPrimary              = Color.White,
+    primaryContainer       = Color(0xFFFBE1E0),
+    onPrimaryContainer     = Color(0xFF58151A),
+    secondary              = Color(0xFF51565D),
+    onSecondary            = Color.White,
+    secondaryContainer     = Color(0xFFE8E9EA),
+    onSecondaryContainer   = F1Brand.carbon,
+    background             = Color(0xFFF4F4F2),
+    onBackground           = F1Brand.carbon,
+    surface                = Color.White,
+    onSurface              = F1Brand.carbon,
+    surfaceContainer       = Color.White,
+    surfaceContainerHigh   = Color(0xFFECECEE),
+    surfaceContainerHighest = Color(0xFFECECEE),
+    surfaceContainerLow    = Color(0xFFF4F4F2),
+    surfaceContainerLowest = Color(0xFFF4F4F2),
+    surfaceVariant         = Color(0xFFECECEE),
+    onSurfaceVariant       = Color(0xFF53575D),
+    outline                = Color(0xFF787D82),
+    outlineVariant         = Color(0xFFD9DADD),
+    error                  = Color(0xFFAA1B21),
+    onError                = Color.White,
 )
 
 // TYPOGRAFIA
@@ -168,7 +126,7 @@ private val provider = GoogleFont.Provider(
 
 private val robotoCondensed = GoogleFont("Roboto Condensed")
 
-val F1FontFamily = FontFamily(
+private val F1FontFamily = FontFamily(
     Font(googleFont = robotoCondensed, fontProvider = provider),
     Font(
         googleFont = robotoCondensed,
@@ -177,7 +135,7 @@ val F1FontFamily = FontFamily(
     )
 )
 
-val F1Typography = Typography(
+private val F1Typography = Typography(
     displayLarge = TextStyle(
         fontFamily   = F1FontFamily,
         fontWeight   = FontWeight.Bold,
@@ -275,9 +233,6 @@ val F1Typography = Typography(
     )
 )
 
-// Alias dla kompatybilności wstecznej z istniejącym kodem
-val Typography = F1Typography
-
 // WYMIARY — wszystkie dp w jednym miejscu
 
 object F1Dimens {
@@ -299,23 +254,17 @@ object F1Dimens {
 
     // Elementy
     val teamBarWidth: Dp      = 4.dp
-    val positionBadgeSize: Dp = 38.dp
     val positionColumnWidth: Dp = 44.dp
     val iconSize: Dp          = 22.dp
     val dividerThickness: Dp  = 1.dp
 
     // Listy
-    val listPaddingH: Dp      = 16.dp
     val listPaddingV: Dp      = 20.dp
     val listItemSpacing: Dp   = 10.dp
 
     // TopBar
-    val topBarElevation: Dp   = 0.dp
 
     // Widget (używane w F1Widget.kt)
-    val widgetPadding: Dp     = 12.dp
-    val widgetBarWidth: Dp    = 3.dp
-    val widgetBarHeight: Dp   = 14.dp
 
     // Paddingów offset dla linii czasów w wynikach
     val timesRowStartPadding: Dp = 63.dp
@@ -326,7 +275,7 @@ object F1Dimens {
 
 // FLAGI NARODOWOŚCI
 
-val nationalityToCode = mapOf(
+private val nationalityToCode = mapOf(
     "American"      to "US", "Argentine"     to "AR", "Australian"    to "AU",
     "Austrian"      to "AT", "Belgian"       to "BE", "Brazilian"     to "BR",
     "British"       to "GB", "Canadian"      to "CA", "Chinese"       to "CN",
@@ -341,7 +290,7 @@ val nationalityToCode = mapOf(
     "Thai"          to "TH", "Uruguayan"     to "UY", "Venezuelan"    to "VE"
 )
 
-val alpha3ToAlpha2 = mapOf(
+private val alpha3ToAlpha2 = mapOf(
     "AUT" to "AT", "ARG" to "AR", "AUS" to "AU", "BEL" to "BE",
     "BRA" to "BR", "CAN" to "CA", "CHN" to "CN", "COL" to "CO",
     "CZE" to "CZ", "DEN" to "DK", "FIN" to "FI", "FRA" to "FR",
@@ -353,40 +302,14 @@ val alpha3ToAlpha2 = mapOf(
     "THA" to "TH", "URU" to "UY", "USA" to "US", "VEN" to "VE"
 )
 
-val driverAcronymToCountry = mapOf(
-    "VER" to "NL", "NOR" to "GB", "LEC" to "MC", "PIA" to "AU",
-    "SAI" to "ES", "RUS" to "GB", "HAM" to "GB", "ANT" to "GB",
-    "ALO" to "ES", "STR" to "CA", "GAS" to "FR", "OCO" to "FR",
-    "ALB" to "TH", "COL" to "FR", "TSU" to "JP", "HAD" to "NZ",
-    "HUL" to "DE", "BEA" to "AU", "BOR" to "BR", "DOO" to "AU",
-    "LAW" to "NZ", "MAG" to "DK", "ZHO" to "CN", "BOT" to "FI",
-    "PER" to "MX", "DEV" to "NL", "SAR" to "US", "MSC" to "DE",
-    "VET" to "DE", "RAI" to "FI", "KUB" to "PL"
-)
-
-fun countryCodeToFlag(code: String): String {
-    if (code.length != 2) return ""
-    return code.uppercase().map { char ->
-        String(Character.toChars(0x1F1E6 + (char - 'A')))
-    }.joinToString("")
-}
-
 fun getFlag(nationality: String): String {
-    if (nationality.isBlank()) return ""
-    if (nationality.length == 2) return countryCodeToFlag(nationality)
-    if (nationality.length == 3) {
-        val driverCountry = driverAcronymToCountry[nationality.uppercase()]
-        if (driverCountry != null) return countryCodeToFlag(driverCountry)
-        val alpha2 = alpha3ToAlpha2[nationality.uppercase()]
-        if (alpha2 != null) return countryCodeToFlag(alpha2)
-    }
-    val alpha2 = nationalityToCode[nationality]
-    if (alpha2 != null) return countryCodeToFlag(alpha2)
-    return ""
-}
-
-val nationalityFlags: Map<String, String> by lazy {
-    nationalityToCode.mapValues { (_, code) -> countryCodeToFlag(code) }
+    val code = when (nationality.length) {
+        2 -> nationality.uppercase()
+        3 -> alpha3ToAlpha2[nationality.uppercase()]
+        else -> nationalityToCode[nationality]
+    } ?: return ""
+    if (code.length != 2 || code.any { it !in 'A'..'Z' }) return ""
+    return code.map { char -> String(Character.toChars(0x1F1E6 + (char - 'A'))) }.joinToString("")
 }
 
 // MOTYW GŁÓWNY
@@ -411,7 +334,7 @@ fun F1ProjectTheme(
         }
     }
 
-    CompositionLocalProvider(LocalF1WindowSize provides rememberF1WindowSize()) {
+    CompositionLocalProvider(LocalF1WindowSize provides windowSize()) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography  = F1Typography,

@@ -1,6 +1,5 @@
 package com.example.f1project.data
 
-import okhttp3.ResponseBody.Companion.toResponseBody
 import android.content.Context
 import com.example.f1project.data.remote.F1ApiService
 import com.example.f1project.util.raceResponse
@@ -11,7 +10,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import okhttp3.Protocol
 import okhttp3.Request
-import okhttp3.ResponseBody
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.*
 import org.junit.Test
 import retrofit2.Response
@@ -99,5 +98,26 @@ class F1RepositoryTest {
                 Response.error(500, "error".toResponseBody())
         coEvery { cache.getRaceSchedule("2025") } returns Response.success(raceResponse())
         assertTrue(repository().getRaceSchedule("2025") is RepositoryResult.Cached)
+    }
+
+    @Test fun mappedScheduleRetainsRaceAndSessionData() = runTest {
+        coEvery { normal.getRaceSchedule("2025") } returns Response.success(raceResponse())
+        val race = repository().getRaceSchedule("2025").requireData().single()
+        assertEquals(1, race.round)
+        assertEquals("GP 2025", race.name)
+        assertEquals("2025-03-02", race.sessions.single().date)
+        assertEquals("15:00:00Z", race.sessions.single().time)
+    }
+
+    @Test fun invalidRoundsAreRejectedBeforeMapping() = runTest {
+        val data = raceResponse()
+        val original = data.mrData.raceTable.races.single()
+        for (round in listOf("0", "bad", "1")) {
+            val table = data.mrData.raceTable.copy(races = listOf(original, original.copy(round = round)))
+            coEvery { normal.getRaceSchedule("2025") } returns Response.success(
+                data.copy(mrData = data.mrData.copy(raceTable = table))
+            )
+            assertTrue(repository().getRaceSchedule("2025") is RepositoryResult.Error)
+        }
     }
 }

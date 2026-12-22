@@ -1,29 +1,21 @@
 package com.example.f1project.ui.settings
 
-import com.example.f1project.R
-import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.Manifest
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -52,22 +44,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.f1project.R
 import com.example.f1project.ui.theme.F1Dimens
 import com.example.f1project.ui.theme.LocalF1WindowSize
 import com.example.f1project.ui.theme.ResponsiveScreen
-import com.example.f1project.ui.theme.screenPaddingH
 import com.example.f1project.ui.theme.ThemeViewModel
+import com.example.f1project.ui.theme.screenPaddingH
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,7 +79,7 @@ fun SettingsScreen(
     val context     = LocalContext.current
     val lifecycle   = LocalLifecycleOwner.current
 
-    var showTimePicker by remember { mutableStateOf(false) }
+    var showTimePicker by rememberSaveable { mutableStateOf(false) }
 
     // Odśwież stan uprawnień gdy wracamy z Ustawień systemowych
     LaunchedEffect(lifecycle) {
@@ -97,21 +96,10 @@ fun SettingsScreen(
         }
     }
 
-    val postNotifLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        viewModel.refreshPermissions()
-        if (granted) viewModel.toggleNotifications(true)
-    }
-
-    val dailyNotifLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        viewModel.refreshPermissions()
-        if (granted) viewModel.toggleDailyNotifications(true)
-    }
-
-    // Time Picker
+    val toggleSessions = notificationToggle(uiState.hasNotificationPermission,
+        viewModel::refreshPermissions, viewModel::toggleNotifications)
+    val toggleDaily = notificationToggle(uiState.hasNotificationPermission,
+        viewModel::refreshPermissions, viewModel::toggleDailyNotifications)
 
     if (showTimePicker) {
         val timePickerState = rememberTimePickerState(
@@ -156,12 +144,10 @@ fun SettingsScreen(
 
             if (!uiState.hasNotificationPermission) {
                 PermissionBanner(
-                    icon    = Icons.Default.Warning,
                     message = stringResource(R.string.notification_access),
-                    color   = MaterialTheme.colorScheme.error,
                     onClick = {
                         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.fromParts("package", context.packageName, null))
+                            "package:${context.packageName}".toUri())
                         context.startActivity(intent)
                     }
                 )
@@ -169,17 +155,14 @@ fun SettingsScreen(
 
             if (!uiState.canScheduleExactAlarms) {
                 PermissionBanner(
-                    icon    = Icons.Default.Warning,
                     message = stringResource(R.string.exact_access),
-                    color   = MaterialTheme.colorScheme.error,
                     onClick = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")))
+                            context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri()))
                         }
                     }
                 )
             }
-
 
             uiState.message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
             if (uiState.saving) CircularProgressIndicator()
@@ -191,7 +174,7 @@ fun SettingsScreen(
                 title    = stringResource(R.string.theme),
                 subtitle = if (isDarkTheme) stringResource(R.string.dark) else stringResource(R.string.light),
                 checked  = isDarkTheme,
-                onToggle = { themeViewModel.toggleTheme() }
+                onToggle = themeViewModel::setDarkTheme
             )
 
             if (uiState.isLoading) {
@@ -209,52 +192,61 @@ fun SettingsScreen(
                 title    = stringResource(R.string.session_alerts),
                 subtitle = stringResource(R.string.session_alerts_hint),
                 checked  = uiState.notificationsEnabled,
-                onToggle = { shouldEnable ->
-                    if (shouldEnable && !uiState.hasNotificationPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        postNotifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    } else {
-                        viewModel.toggleNotifications(shouldEnable)
+                onToggle = toggleSessions
+            )
+
+            SettingCard(
+                icon = Icons.Default.Today,
+                title = stringResource(R.string.daily_alert),
+                subtitle = stringResource(R.string.daily_hint),
+                checked = uiState.dailyNotificationsEnabled,
+                onToggle = toggleDaily
+            ) {
+                if (uiState.dailyNotificationsEnabled) {
+                    NotificationTimeRow(uiState.dailyNotificationHour, uiState.dailyNotificationMinute) {
+                        showTimePicker = true
                     }
                 }
-            )
-
-            // Codzienne powiadomienie
-
-            DailyNotificationCard(
-                enabled     = uiState.dailyNotificationsEnabled,
-                hour        = uiState.dailyNotificationHour,
-                minute      = uiState.dailyNotificationMinute,
-                onToggle    = { shouldEnable ->
-                    if (shouldEnable && !uiState.hasNotificationPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        dailyNotifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    } else {
-                        viewModel.toggleDailyNotifications(shouldEnable)
-                    }
-                },
-                onTimeClick = { showTimePicker = true }
-            )
+            }
 
             // Test powiadomień
 
             TestNotificationCard(
                 sent    = uiState.testNotificationSent,
-                onClick = { viewModel.sendTestNotification() }
+                onClick = viewModel::sendTestNotification
             )
         }
     }
 }
 
-// Komponenty
+// Każdy przełącznik ma własny odbiornik wyniku zgody systemowej.
+@Composable
+private fun notificationToggle(
+    hasPermission: Boolean,
+    refreshPermissions: () -> Unit,
+    onToggle: (Boolean) -> Unit
+): (Boolean) -> Unit {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        refreshPermissions()
+        if (granted) onToggle(true)
+    }
+    return { enabled ->
+        if (enabled && !hasPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            onToggle(enabled)
+        }
+    }
+}
 
 @Composable
 private fun PermissionBanner(
-    icon: ImageVector,
     message: String,
-    color: Color,
     onClick: () -> Unit
 ) {
+    val color = MaterialTheme.colorScheme.error
     Card(
-        modifier  = Modifier.fillMaxWidth().clickable { onClick() },
+        modifier  = Modifier.fillMaxWidth().clickable(onClick = onClick),
         colors    = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.12f)),
         shape     = RoundedCornerShape(F1Dimens.cardCornerRadius)
     ) {
@@ -266,7 +258,7 @@ private fun PermissionBanner(
             horizontalArrangement = Arrangement.spacedBy(F1Dimens.spacingM),
             verticalAlignment     = Alignment.CenterVertically
         ) {
-            Icon(icon, contentDescription = null, tint = color)
+            Icon(Icons.Default.Warning, contentDescription = null, tint = color)
             Text(
                 text  = message,
                 style = MaterialTheme.typography.bodySmall,
@@ -282,71 +274,21 @@ private fun SettingCard(
     title: String,
     subtitle: String,
     checked: Boolean,
-    onToggle: (Boolean) -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Switch, onValueChange = onToggle),
-        colors    = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape     = RoundedCornerShape(F1Dimens.cardCornerRadius),
-        elevation = CardDefaults.cardElevation(defaultElevation = F1Dimens.cardElevation)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = F1Dimens.cardPaddingH, vertical = F1Dimens.cardPaddingV),
-            verticalAlignment     = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment     = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(F1Dimens.spacingM),
-                modifier              = Modifier.weight(1f)
-            ) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Column {
-                    Text(title,    style = MaterialTheme.typography.bodyLarge)
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall,
-                        color    = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = F1Dimens.spacingXs))
-                }
-            }
-            Switch(
-                checked         = checked,
-                onCheckedChange = null,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = MaterialTheme.colorScheme.primary,
-                    checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
-                )
-            )
-        }
-    }
-}
-
-@Composable
-private fun DailyNotificationCard(
-    enabled: Boolean,
-    hour: Int,
-    minute: Int,
     onToggle: (Boolean) -> Unit,
-    onTimeClick: () -> Unit
+    extraContent: @Composable () -> Unit = {}
 ) {
     Card(
-        modifier  = Modifier.fillMaxWidth(),
-        colors    = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape     = RoundedCornerShape(F1Dimens.cardCornerRadius),
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(F1Dimens.cardCornerRadius),
         elevation = CardDefaults.cardElevation(defaultElevation = F1Dimens.cardElevation)
     ) {
-        Column(
-            modifier = Modifier.padding(
-                horizontal = F1Dimens.cardPaddingH,
-                vertical   = F1Dimens.cardPaddingV
-            ),
-            verticalArrangement = Arrangement.spacedBy(F1Dimens.spacingM)
-        ) {
+        Column {
             Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    .toggleable(value = enabled, role = Role.Switch, onValueChange = onToggle),
-                verticalAlignment     = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+                    .toggleable(value = checked, role = Role.Switch, onValueChange = onToggle)
+                    .padding(horizontal = F1Dimens.cardPaddingH, vertical = F1Dimens.cardPaddingV),
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
@@ -354,19 +296,16 @@ private fun DailyNotificationCard(
                     horizontalArrangement = Arrangement.spacedBy(F1Dimens.spacingM),
                     modifier              = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Default.Today, contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary)
+                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Column {
-                        Text(stringResource(R.string.daily_alert),
-                            style = MaterialTheme.typography.bodyLarge)
-                        Text(stringResource(R.string.daily_hint),
-                            style    = MaterialTheme.typography.bodySmall,
+                        Text(title,    style = MaterialTheme.typography.bodyLarge)
+                        Text(subtitle, style = MaterialTheme.typography.bodySmall,
                             color    = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = F1Dimens.spacingXs))
                     }
                 }
                 Switch(
-                    checked         = enabled,
+                    checked         = checked,
                     onCheckedChange = null,
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = MaterialTheme.colorScheme.primary,
@@ -374,35 +313,38 @@ private fun DailyNotificationCard(
                     )
                 )
             }
-
-            if (enabled) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button, onClick = onTimeClick)
-                        .heightIn(min = 48.dp)
-                        .padding(vertical = F1Dimens.spacingXs),
-                    verticalAlignment     = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment     = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(F1Dimens.spacingM)
-                    ) {
-                        Icon(Icons.Default.AccessTime, contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(stringResource(R.string.daily_time),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Text(
-                        text  = "%02d:%02d".format(hour, minute),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
+            extraContent()
         }
+    }
+}
+
+@Composable
+private fun NotificationTimeRow(hour: Int, minute: Int, onTimeClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = F1Dimens.cardPaddingH).padding(bottom = F1Dimens.cardPaddingV)
+            .clickable(role = Role.Button, onClick = onTimeClick)
+            .heightIn(min = 48.dp)
+            .padding(vertical = F1Dimens.spacingXs),
+        verticalAlignment     = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            verticalAlignment     = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(F1Dimens.spacingM)
+        ) {
+            Icon(Icons.Default.AccessTime, contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.daily_time),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(
+            text  = "%02d:%02d".format(hour, minute),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary
+        )
     }
 }
 

@@ -5,24 +5,20 @@ import com.example.f1project.domain.SessionKind
 data class DomainDriver(
     val driverId: String,
     val fullName: String,
-    val code: String,
     val number: String,
     val nationality: String,
-    val dateOfBirth: String,
-    val wikipediaUrl: String
+    val dateOfBirth: String
 )
 
 data class DomainConstructor(
     val constructorId: String,
     val name: String,
-    val nationality: String,
-    val wikipediaUrl: String
+    val nationality: String
 )
 
 data class DomainDriverStanding(
     val position: Int?,
     val points: Double,
-    val wins: Int,
     val driver: DomainDriver,
     val constructor: DomainConstructor?
 )
@@ -30,7 +26,6 @@ data class DomainDriverStanding(
 data class DomainConstructorStanding(
     val position: Int?,
     val points: Double,
-    val wins: Int,
     val constructor: DomainConstructor
 )
 
@@ -41,8 +36,6 @@ data class DomainRace(
     val circuitName: String,
     val country: String,
     val locality: String,
-    val raceDate: String?,
-    val raceTime: String?,
     val sessions: List<DomainSession>
 )
 
@@ -67,18 +60,22 @@ data class DomainResult(
     val q3: String?
 )
 
+sealed interface DomainProfile {
+    val seasonStats: DomainSeasonStats
+}
+
 data class DomainDriverProfile(
     val driver: DomainDriver,
     val currentTeam: String,
-    val seasonStats: DomainSeasonStats,
+    override val seasonStats: DomainSeasonStats,
     val raceResults: List<DomainRaceResult>
-)
+) : DomainProfile
 
 data class DomainConstructorProfile(
     val constructor: DomainConstructor,
-    val seasonStats: DomainSeasonStats,
+    override val seasonStats: DomainSeasonStats,
     val raceResults: List<DomainConstructorRaceResult>
-)
+) : DomainProfile
 
 // Punkty mogą być ułamkowe; nieznana pozycja jest reprezentowana przez null.
 data class DomainSeasonStats(
@@ -92,7 +89,6 @@ data class DomainRaceResult(
     val raceName: String,
     val position: Int?,
     val points: Double,
-    val gridPosition: Int,
     val status: String,
     // Kwalifikacje do wyścigu głównego (null = brak danych)
     val qualifyingPosition: Int? = null,
@@ -117,14 +113,13 @@ data class DomainConstructorRaceResult(
     val driver2: DomainDriverResult?
 ) {
     val hasSprintWeekend: Boolean
-        get() = listOfNotNull(driver1, driver2).any { it.hasSprintWeekend }
+        get() = driver1.hasSprintWeekend || driver2?.hasSprintWeekend == true
 }
 
 data class DomainDriverResult(
     val fullName: String,
     val position: Int?,
     val points: Double,
-    val driverId: String = "",
     val qualifyingPosition: Int? = null,
     val sprintPosition: Int? = null,
     val sprintPoints: Double? = null,

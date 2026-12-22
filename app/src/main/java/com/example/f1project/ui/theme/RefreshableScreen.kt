@@ -14,11 +14,10 @@ fun RefreshableScreen(
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
-    contentAlignment: Alignment = Alignment.Center,
     content: @Composable BoxScope.() -> Unit
 ) {
     ResponsiveScreen(modifier = modifier) {
         PullToRefreshBox(isRefreshing, onRefresh, Modifier.fillMaxSize(),
-            contentAlignment = contentAlignment, content = content)
+            contentAlignment = Alignment.Center, content = content)
     }
 }

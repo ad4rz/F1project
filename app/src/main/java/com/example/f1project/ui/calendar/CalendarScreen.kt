@@ -9,27 +9,26 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.f1project.F1App
 import com.example.f1project.R
 import com.example.f1project.domain.model.DomainRace
 import com.example.f1project.domain.model.DomainSession
 import com.example.f1project.domain.startTime
 import com.example.f1project.ui.label
+import com.example.f1project.ui.season.ScheduleViewModel
 import com.example.f1project.ui.season.SeasonTopBar
 import com.example.f1project.ui.season.SeasonViewModel
 import com.example.f1project.ui.theme.F1Dimens
+import com.example.f1project.ui.theme.LocalF1WindowSize
 import com.example.f1project.ui.theme.RefreshableScreen
 import com.example.f1project.ui.theme.ScreenNotice
-import com.example.f1project.ui.theme.LocalF1WindowSize
 import com.example.f1project.ui.theme.screenPaddingH
+import com.example.f1project.util.TimeFormatter
 import java.time.Clock
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
@@ -37,8 +36,7 @@ import java.time.format.DateTimeParseException
 @Composable
 fun CalendarScreen(
     seasonViewModel: SeasonViewModel,
-    viewModel: CalendarViewModel = viewModel(factory = CalendarViewModel.factory(
-        (LocalContext.current.applicationContext as F1App).repository))
+    viewModel: ScheduleViewModel
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val season by seasonViewModel.selectedSeason.collectAsStateWithLifecycle()
@@ -47,12 +45,12 @@ fun CalendarScreen(
         SeasonTopBar(season, seasonViewModel.availableSeasons, seasonViewModel::selectSeason,
             stringResource(R.string.nav_calendar))
     }) { padding ->
-        RefreshableScreen(state.isRefreshing, { viewModel.refresh(season) }, Modifier.padding(padding)) {
+        RefreshableScreen(state.isRefreshing, { viewModel.loadSeason(season, refresh = true) }, Modifier.padding(padding)) {
             val error = state.error
             when {
                 state.isLoading && state.races.isEmpty() -> CircularProgressIndicator()
                 state.races.isEmpty() -> ScreenNotice(error?.text() ?: stringResource(R.string.season_calendar_empty),
-                    onRetry = { viewModel.refresh(season) }, isError = error != null)
+                    onRetry = { viewModel.loadSeason(season, refresh = true) }, isError = error != null)
                 state.races.first().season != season -> CircularProgressIndicator()
                 else -> key(season) {
                     val initial = remember(state.races) { initialRoundIndex(state.races, season, Clock.systemDefaultZone()) }
@@ -81,9 +79,10 @@ internal fun initialRoundIndex(races: List<DomainRace>, season: String, clock: C
     if (season != today.year.toString()) return 0
     var lastDated = 0
     for ((index, race) in races.withIndex()) {
-        val localDay = race.sessions.firstOrNull { it.isRace }?.startTime()?.withZoneSameInstant(clock.zone)?.toLocalDate()
+        val session = race.sessions.firstOrNull { it.isRace } ?: continue
+        val localDay = session.startTime()?.withZoneSameInstant(clock.zone)?.toLocalDate()
             ?: try {
-                race.raceDate?.let(LocalDate::parse)
+                session.date?.let(LocalDate::parse)
             } catch (_: DateTimeParseException) { null }
         if (localDay != null) {
             if (!localDay.isBefore(today)) return index
@@ -120,7 +119,7 @@ private fun RaceCard(race: DomainRace) {
 @Composable
 private fun SessionInfo(session: DomainSession, stacked: Boolean) {
     val name = stringResource(session.kind.label)
-    val date = formatUtcDateTime(session.date, session.time)
+    val date = TimeFormatter.formatSessionDateTime(session.date, session.time)
     val weight = if (session.isRace) FontWeight.Bold else FontWeight.Normal
     val color = if (session.isRace) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     val type = MaterialTheme.typography.bodyMedium

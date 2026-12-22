@@ -1,12 +1,5 @@
 package com.example.f1project.ui.results
 
-import com.example.f1project.R
-import androidx.compose.runtime.remember
-import androidx.compose.ui.res.stringResource
-import com.example.f1project.ui.label
-import com.example.f1project.domain.model.DomainRace
-import com.example.f1project.domain.SessionKind
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -34,7 +27,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,35 +36,34 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.f1project.F1App
-import com.example.f1project.ui.theme.ScreenNotice
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.f1project.R
+import com.example.f1project.domain.SessionKind
+import com.example.f1project.domain.model.DomainRace
+import com.example.f1project.ui.label
+import com.example.f1project.ui.season.ScheduleViewModel
 import com.example.f1project.ui.season.SeasonTopBar
 import com.example.f1project.ui.season.SeasonViewModel
 import com.example.f1project.ui.theme.F1Dimens
 import com.example.f1project.ui.theme.RefreshableScreen
-import com.example.f1project.ui.theme.rememberResponsiveContentPadding
+import com.example.f1project.ui.theme.ScreenNotice
+import com.example.f1project.ui.theme.responsiveContentPadding
 
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ResultsListScreen(
     seasonViewModel: SeasonViewModel,
     onSessionClick: (season: String, round: String, sessionType: String, location: String, date: String?) -> Unit,
-    viewModel: ResultsListViewModel = viewModel(
-        factory = ResultsListViewModel.factory(
-            (LocalContext.current.applicationContext as F1App).repository
-        )
-    )
+    viewModel: ScheduleViewModel
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val selectedSeason by seasonViewModel.selectedSeason.collectAsStateWithLifecycle()
@@ -84,7 +75,7 @@ fun ResultsListScreen(
             SeasonTopBar(
                 selectedSeason = selectedSeason,
                 availableSeasons = seasonViewModel.availableSeasons,
-                onSeasonSelected = { seasonViewModel.selectSeason(it) },
+                onSeasonSelected = seasonViewModel::selectSeason,
                 title = stringResource(R.string.nav_results)
             )
         },
@@ -92,25 +83,24 @@ fun ResultsListScreen(
     ) { padding ->
         RefreshableScreen(
             isRefreshing = uiState.isRefreshing,
-            onRefresh = { viewModel.refresh(selectedSeason) },
-            modifier = Modifier
-                .padding(padding),
-            contentAlignment = Alignment.Center
+            onRefresh = { viewModel.loadSeason(selectedSeason, refresh = true) },
+            modifier = Modifier.padding(padding)
         ) {
             val error = uiState.error
             when {
-                uiState.isLoading && uiState.finishedRaces.isEmpty() -> CircularProgressIndicator()
-                uiState.finishedRaces.isEmpty() -> ScreenNotice(
+                uiState.isLoading && uiState.races.isEmpty() -> CircularProgressIndicator()
+                uiState.races.isEmpty() -> ScreenNotice(
                     error?.text() ?: stringResource(R.string.season_results_empty),
-                    onRetry = { viewModel.refresh(selectedSeason) }, isError = error != null)
+                    onRetry = { viewModel.loadSeason(selectedSeason, refresh = true) }, isError = error != null)
+                uiState.races.first().season != selectedSeason -> CircularProgressIndicator()
                 else -> Column {
                     if (error != null) ScreenNotice(error.text(), isError = true)
                     androidx.compose.runtime.key(selectedSeason) {
                         LazyColumn(
-                            contentPadding = rememberResponsiveContentPadding(),
+                            contentPadding = responsiveContentPadding(),
                             verticalArrangement = Arrangement.spacedBy(F1Dimens.listItemSpacing)
                         ) {
-                            items(uiState.finishedRaces, key = { it.round }) { race ->
+                            items(uiState.races, key = { it.round }) { race ->
                                 ResultRaceCard(race, isExpanded = expandedRaceRound == race.round,
                                     onHeaderClick = { expandedRaceRound = if (expandedRaceRound == race.round) null else race.round },
                                     onSessionClick = onSessionClick)
@@ -260,4 +250,3 @@ fun ResultRaceCard(
         }
     }
 }
-

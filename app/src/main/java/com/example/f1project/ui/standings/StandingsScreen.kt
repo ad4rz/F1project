@@ -10,14 +10,11 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.f1project.F1App
 import com.example.f1project.R
 import com.example.f1project.ui.season.SeasonTopBar
 import com.example.f1project.ui.season.SeasonViewModel
@@ -25,7 +22,7 @@ import com.example.f1project.ui.theme.F1Dimens
 import com.example.f1project.ui.theme.RefreshableScreen
 import com.example.f1project.ui.theme.ScreenNotice
 import com.example.f1project.ui.theme.getFlag
-import com.example.f1project.ui.theme.rememberResponsiveContentPadding
+import com.example.f1project.ui.theme.responsiveContentPadding
 import com.example.f1project.ui.theme.teamColors
 import com.example.f1project.util.formatPoints
 
@@ -33,10 +30,9 @@ import com.example.f1project.util.formatPoints
 @Composable
 fun StandingsScreen(
     seasonViewModel: SeasonViewModel,
-    onDriverClick: (String) -> Unit = {},
-    onConstructorClick: (String) -> Unit = {},
-    viewModel: StandingsViewModel = viewModel(factory = StandingsViewModel.factory(
-        (LocalContext.current.applicationContext as F1App).repository))
+    onDriverClick: (String) -> Unit,
+    onConstructorClick: (String) -> Unit,
+    viewModel: StandingsViewModel
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val season by seasonViewModel.selectedSeason.collectAsStateWithLifecycle()
@@ -46,7 +42,7 @@ fun StandingsScreen(
         SeasonTopBar(season, seasonViewModel.availableSeasons, seasonViewModel::selectSeason,
             stringResource(R.string.nav_standings))
     }) { padding ->
-        RefreshableScreen(state.isRefreshing, { viewModel.refresh(season) }, Modifier.padding(padding)) {
+        RefreshableScreen(state.isRefreshing, { viewModel.loadSeason(season, refresh = true) }, Modifier.padding(padding)) {
             Column(Modifier.fillMaxSize()) {
                 PrimaryTabRow(selectedTabIndex = if (teams) 1 else 0, containerColor = MaterialTheme.colorScheme.background) {
                     Tab(selected = !teams, onClick = { teams = false },
@@ -64,12 +60,12 @@ fun StandingsScreen(
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         if (state.isLoading) CircularProgressIndicator()
                         else ScreenNotice(error?.text() ?: stringResource(R.string.standings_empty),
-                            onRetry = { viewModel.refresh(season) }, isError = error != null)
+                            onRetry = { viewModel.loadSeason(season, refresh = true) }, isError = error != null)
                     }
                 } else {
                     if (error != null) ScreenNotice(error.text(), isError = true)
                     key(teams, season) {
-                        LazyColumn(contentPadding = rememberResponsiveContentPadding(),
+                        LazyColumn(contentPadding = responsiveContentPadding(),
                             verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (teams) {
                                 items(state.constructors, key = { it.constructor.constructorId }) { row ->

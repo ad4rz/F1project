@@ -3,10 +3,10 @@ package com.example.f1project.domain.mapper
 import com.example.f1project.data.remote.Constructor
 import com.example.f1project.data.remote.Driver
 import com.example.f1project.data.remote.DriverDetail
-import com.example.f1project.data.remote.DriverSeasonResult
 import com.example.f1project.data.remote.QualifyingResult
 import com.example.f1project.data.remote.RaceResult
 import com.example.f1project.data.remote.SeasonQualifyingRace
+import com.example.f1project.data.remote.SeasonResult
 import com.example.f1project.data.remote.SeasonSprintRace
 import com.example.f1project.domain.model.DomainResult
 import org.junit.Assert.assertEquals
@@ -17,13 +17,12 @@ import org.junit.Test
 
 class ProfileMapperTest {
 
-    private val driver = Driver("max_verstappen", "Max", "Verstappen", "VER", "Dutch")
+    private val driver = Driver("max_verstappen", "Max", "Verstappen", "Dutch")
     private val team = Constructor("red_bull", "Red Bull", "Austrian")
 
     private val detail = DriverDetail(
         driverId = "max_verstappen", givenName = "Max", familyName = "Verstappen",
-        dateOfBirth = "1997-09-30", nationality = "Dutch", permanentNumber = "1",
-        code = "VER", url = null
+        dateOfBirth = "1997-09-30", nationality = "Dutch", permanentNumber = "1"
     )
 
     private fun raceResult(position: String, points: String) = RaceResult(
@@ -40,8 +39,8 @@ class ProfileMapperTest {
     @Test
     fun `driver profile merges race, qualifying, sprint and sprint qualifying by round`() {
         val races = listOf(
-            DriverSeasonResult("1", "Australian GP", listOf(raceResult("3", "15"))),
-            DriverSeasonResult("2", "Chinese GP", listOf(raceResult("1", "25")))
+            SeasonResult("1", "Australian GP", listOf(raceResult("3", "15"))),
+            SeasonResult("2", "Chinese GP", listOf(raceResult("1", "25")))
         )
         val quali = listOf(
             SeasonQualifyingRace(
@@ -80,7 +79,7 @@ class ProfileMapperTest {
 
     @Test
     fun `driver profile without extra data keeps nulls`() {
-        val races = listOf(DriverSeasonResult("1", "Australian GP", listOf(raceResult("3", "15"))))
+        val races = listOf(SeasonResult("1", "Australian GP", listOf(raceResult("3", "15"))))
         val profile = ProfileMapper.mapDriverProfile(detail, "Red Bull", races)
         assertNull(profile.raceResults[0].qualifyingPosition)
         assertNull(profile.raceResults[0].sprint)
@@ -96,7 +95,7 @@ class ProfileMapperTest {
     @Test
     fun `tylko pozycje od 1 do 3 licza sie jako podium kierowcy`() {
         val races = listOf("0", "-1", "abc", "1", "2", "3", "4").mapIndexed { index, position ->
-            DriverSeasonResult((index + 1).toString(), "GP", listOf(raceResult(position, "0.5")))
+            SeasonResult((index + 1).toString(), "GP", listOf(raceResult(position, "0.5")))
         }
         val profile = ProfileMapper.mapDriverProfile(detail, "Red Bull", races)
         assertEquals(3, profile.seasonStats.podiums)
@@ -109,8 +108,8 @@ class ProfileMapperTest {
     fun `tylko pozycje od 1 do 3 licza sie jako podium zespolu`() {
         val results = listOf("0", "-1", "abc", "1", "2", "3", "4").map { raceResult(it, "0") }
         val profile = ProfileMapper.mapConstructorProfile(
-            com.example.f1project.data.remote.ConstructorDetail("red_bull", "Red Bull", "Austrian", null),
-            listOf(com.example.f1project.data.remote.ConstructorSeasonResult("1", "GP", results))
+            com.example.f1project.data.remote.ConstructorDetail("red_bull", "Red Bull", "Austrian"),
+            listOf(SeasonResult("1", "GP", results))
         )
         assertEquals(3, profile.seasonStats.podiums)
         assertEquals(1, profile.seasonStats.wins)
@@ -118,7 +117,7 @@ class ProfileMapperTest {
 
     @Test
     fun `punkty ze sprintu sa sumowane ale podium sprintu nie jest podium GP`() {
-        val races = listOf(DriverSeasonResult("1", "GP", listOf(raceResult("4", "12.5"))))
+        val races = listOf(SeasonResult("1", "GP", listOf(raceResult("4", "12.5"))))
         val sprints = listOf(SeasonSprintRace("1", "GP", listOf(raceResult("1", "8"))))
         val profile = ProfileMapper.mapDriverProfile(detail, "Red Bull", races, sprintRaces = sprints)
         assertEquals(20.5, profile.seasonStats.points, 0.0)

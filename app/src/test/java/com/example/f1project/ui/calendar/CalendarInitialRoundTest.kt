@@ -13,7 +13,7 @@ class CalendarInitialRoundTest {
     private val clock = Clock.fixed(Instant.parse("2026-03-08T01:00:00Z"), ZoneId.of("Europe/Warsaw"))
 
     private fun round(n: Int, date: String?, time: String? = null) =
-        DomainRace("2026", n, "GP", "", "", "", date, time, listOf(DomainSession(SessionKind.RACE, date, time)))
+        DomainRace("2026", n, "GP", "", "", "", listOf(DomainSession(SessionKind.RACE, date, time)))
 
     @Test fun calendar_opens_at_the_current_local_race_day() {
         val rounds = listOf(round(1, "2026-03-01"), round(2, "2026-03-07", "23:30:00Z"), round(3, "2026-03-15"))

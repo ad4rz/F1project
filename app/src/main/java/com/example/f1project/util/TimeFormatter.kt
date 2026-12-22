@@ -1,7 +1,7 @@
 package com.example.f1project.util
 
-import com.example.f1project.R
 import android.content.Context
+import com.example.f1project.R
 import java.time.Duration
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -15,18 +15,14 @@ object TimeFormatter {
 
     private val SESSION_FORMATTER    = DateTimeFormatter.ofPattern("EEE, d MMM, HH:mm", PL)
     private val DATE_LONG_FORMATTER  = DateTimeFormatter.ofPattern("d MMMM yyyy", PL)
-    private val DATE_SHORT_FORMATTER = DateTimeFormatter.ofPattern("d MMM", PL)
     private val TIME_FORMATTER       = DateTimeFormatter.ofPattern("HH:mm", PL)
 
     fun formatSessionDateTime(date: String?, time: String?): String {
         if (date == null) return "—"
         if (time == null) return formatDateOnly(date)
         return try {
-            ZonedDateTime.parse("${date}T${time}")
-                .withZoneSameInstant(ZoneId.systemDefault())
-                .format(SESSION_FORMATTER)
+            formatSessionDateTime(ZonedDateTime.parse("${date}T${time}"))
         } catch (_: DateTimeParseException) { "$date $time (UTC)" }
-        
     }
 
     fun formatDateOnly(value: String): String = try {
@@ -39,12 +35,6 @@ object TimeFormatter {
         if (dt == null) return "—"
         return dt.withZoneSameInstant(ZoneId.systemDefault())
             .format(DATE_LONG_FORMATTER)
-    }
-
-    fun formatDateShort(dt: ZonedDateTime?): String {
-        if (dt == null) return "—"
-        return dt.withZoneSameInstant(ZoneId.systemDefault())
-            .format(DATE_SHORT_FORMATTER)
     }
 
     fun formatTime(dt: ZonedDateTime?): String {

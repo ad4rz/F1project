@@ -1,19 +1,14 @@
 package com.example.f1project.ui.season
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import java.time.LocalDate
+import java.time.Year
 
-class SeasonViewModel : ViewModel() {
-
-    // Zakres dostępnych sezonów — Ergast ma dane od 1950, ale realnie od ~2000
-    val availableSeasons = (2000..LocalDate.now().year).map { it.toString() }.reversed()
-
-    private val _selectedSeason = MutableStateFlow(LocalDate.now().year.toString())
-    val selectedSeason = _selectedSeason.asStateFlow()
+class SeasonViewModel(private val savedState: SavedStateHandle) : ViewModel() {
+    val availableSeasons = (Year.now().value downTo 2000).map(Int::toString)
+    val selectedSeason = savedState.getStateFlow("season", availableSeasons.first())
 
     fun selectSeason(season: String) {
-        _selectedSeason.value = season
+        savedState["season"] = season
     }
 }

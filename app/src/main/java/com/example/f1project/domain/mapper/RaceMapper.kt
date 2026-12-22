@@ -13,8 +13,6 @@ object RaceMapper {
         circuitName = dto.circuit.circuitName,
         country = dto.circuit.location.country,
         locality = dto.circuit.location.locality,
-        raceDate = dto.date,
-        raceTime = dto.time,
         sessions = buildList {
             dto.firstPractice?.let { add(DomainSession(SessionKind.PRACTICE_1, it.date, it.time)) }
             dto.secondPractice?.let { add(DomainSession(SessionKind.PRACTICE_2, it.date, it.time)) }

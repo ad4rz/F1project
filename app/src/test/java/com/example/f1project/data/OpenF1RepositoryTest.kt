@@ -15,8 +15,8 @@ import org.junit.Test
 class OpenF1RepositoryTest {
     private val api = mockk<OpenF1ApiService>()
     private fun session(key: Int, location: String?, date: String = "2025-03-21") =
-        OpenF1Session(key, "Sprint Qualifying", 2025, location, null, null, "${date}T07:00:00Z")
-    private val driver = OpenF1Driver(1, "Max VERSTAPPEN", "VER", "Red Bull Racing", null, "NED", 10)
+        OpenF1Session(key, "Sprint Qualifying", 2025, location, null, "${date}T07:00:00Z")
+    private val driver = OpenF1Driver(1, "Max VERSTAPPEN", "Red Bull Racing", "NED", 10)
 
     @Test
     fun `brak dopasowania nie wybiera ostatniej sesji`() {
@@ -76,5 +76,12 @@ class OpenF1RepositoryTest {
         assertTrue(repo.getSprintQualifyingResults(2025, 2, "Shanghai") is OpenF1Result.Success)
         coVerify(exactly = 2) { api.getSessionResult(10, any()) }
         coVerify(exactly = 2) { api.getAllSessions(2025) }
+    }
+
+    @Test fun yearsBeforeSprintQualifyingNeedNoExtraScheduleRequest() = runTest {
+        val repository = mockk<F1Repository>()
+        val results = OpenF1Repository(api).getSprintQualifyingForSeason(repository, "2022")
+        assertTrue(results.isEmpty())
+        coVerify(exactly = 0) { repository.getRaceSchedule(any()) }
     }
 }

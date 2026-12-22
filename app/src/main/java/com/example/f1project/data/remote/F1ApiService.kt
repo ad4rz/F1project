@@ -38,49 +38,30 @@ interface F1ApiService {
         @Path("driverId") driverId: String
     ): Response<ApiDriverDetailResponse>
 
-    @GET("f1/{season}/drivers/{driverId}/results.json?limit=100")
-    suspend fun getDriverSeasonResults(
-        @Path("season") season: String,
-        @Path("driverId") driverId: String
-    ): Response<ApiDriverResultsResponse>
-
     @GET("f1/constructors/{constructorId}.json")
     suspend fun getConstructorDetail(
         @Path("constructorId") constructorId: String
     ): Response<ApiConstructorDetailResponse>
 
-    @GET("f1/{season}/constructors/{constructorId}/results.json?limit=100")
-    suspend fun getConstructorSeasonResults(
+    @GET("f1/{season}/{category}/{id}/results.json?limit=100")
+    suspend fun getSeasonResults(
         @Path("season") season: String,
-        @Path("constructorId") constructorId: String
-    ): Response<ApiConstructorResultsResponse>
+        @Path("category") category: String,
+        @Path("id") id: String
+    ): Response<ApiSeasonResultsResponse>
 
-    // Kwalifikacje kierowcy w sezonie
-    @GET("f1/{season}/drivers/{driverId}/qualifying.json?limit=100")
-    suspend fun getDriverSeasonQualifying(
+    @GET("f1/{season}/{category}/{id}/qualifying.json?limit=100")
+    suspend fun getSeasonQualifying(
         @Path("season") season: String,
-        @Path("driverId") driverId: String
+        @Path("category") category: String,
+        @Path("id") id: String
     ): Response<ApiSeasonQualifyingResponse>
 
-    // Sprinty kierowcy w sezonie
-    @GET("f1/{season}/drivers/{driverId}/sprint.json?limit=100")
-    suspend fun getDriverSeasonSprints(
+    @GET("f1/{season}/{category}/{id}/sprint.json?limit=100")
+    suspend fun getSeasonSprints(
         @Path("season") season: String,
-        @Path("driverId") driverId: String
-    ): Response<ApiSeasonSprintResponse>
-
-    // Kwalifikacje konstruktora w sezonie
-    @GET("f1/{season}/constructors/{constructorId}/qualifying.json?limit=100")
-    suspend fun getConstructorSeasonQualifying(
-        @Path("season") season: String,
-        @Path("constructorId") constructorId: String
-    ): Response<ApiSeasonQualifyingResponse>
-
-    // Sprinty konstruktora w sezonie
-    @GET("f1/{season}/constructors/{constructorId}/sprint.json?limit=100")
-    suspend fun getConstructorSeasonSprints(
-        @Path("season") season: String,
-        @Path("constructorId") constructorId: String
+        @Path("category") category: String,
+        @Path("id") id: String
     ): Response<ApiSeasonSprintResponse>
 
     companion object {

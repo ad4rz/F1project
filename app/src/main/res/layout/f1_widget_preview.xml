@@ -10,9 +10,9 @@
         android:layout_width="43dp"
         android:layout_height="19dp"
         android:contentDescription="@string/app_name">
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent"
+        <ImageView android:contentDescription="@null" android:layout_width="match_parent" android:layout_height="match_parent"
             android:src="@drawable/f1_logo_ink" android:tint="@color/f1_chalk" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent"
+        <ImageView android:contentDescription="@null" android:layout_width="match_parent" android:layout_height="match_parent"
             android:src="@drawable/f1_logo_red" />
     </FrameLayout>
 

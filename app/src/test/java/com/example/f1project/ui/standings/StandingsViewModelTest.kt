@@ -1,7 +1,6 @@
 package com.example.f1project.ui.standings
 
 import com.example.f1project.R
-import com.example.f1project.ui.UiError
 import com.example.f1project.data.F1Repository
 import com.example.f1project.data.RepositoryResult
 import com.example.f1project.data.remote.ApiResponse
@@ -12,6 +11,7 @@ import com.example.f1project.data.remote.DriverStanding
 import com.example.f1project.data.remote.MRData
 import com.example.f1project.data.remote.StandingsList
 import com.example.f1project.data.remote.StandingsTable
+import com.example.f1project.ui.UiError
 import com.example.f1project.util.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -104,7 +104,7 @@ class StandingsViewModelTest {
         coEvery { repository.getConstructorStandings("2025", forceRefresh = true) } returns
                 RepositoryResult.Fresh(buildConstructorResponse())
         viewModel.loadSeason("2025")
-        viewModel.refresh("2025")
+        viewModel.loadSeason("2025", refresh = true)
 
         coVerify(exactly = 1) { repository.getDriverStandings("2025") }
         coVerify(exactly = 1) { repository.getDriverStandings("2025", forceRefresh = true) }
@@ -150,12 +150,10 @@ class StandingsViewModelTest {
                                 DriverStanding(
                                     position = "1",
                                     points = points,
-                                    wins = "10",
                                     driver = Driver(
                                         driverId = "max_verstappen",
                                         givenName = "Max",
                                         familyName = "Verstappen",
-                                        code = "VER",
                                         nationality = "Dutch"
                                     ),
                                     constructors = listOf(
@@ -187,7 +185,6 @@ class StandingsViewModelTest {
                                 ConstructorStanding(
                                     position = "1",
                                     points = "500",
-                                    wins = "15",
                                     constructor = Constructor(
                                         constructorId = "red_bull",
                                         name = "Red Bull Racing",

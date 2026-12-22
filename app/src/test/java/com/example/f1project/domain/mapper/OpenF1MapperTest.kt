@@ -7,7 +7,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class OpenF1MapperTest {
-    private val drivers = listOf(OpenF1Driver(1, "Max VERSTAPPEN", "VER", "Red Bull Racing", null, "NED", 100))
+    private val drivers = listOf(OpenF1Driver(1, "Max VERSTAPPEN", "Red Bull Racing", "NED", 100))
 
     @Test
     fun `brak pozycji i dyskwalifikacja nie otrzymuja numeru porzadkowego`() {

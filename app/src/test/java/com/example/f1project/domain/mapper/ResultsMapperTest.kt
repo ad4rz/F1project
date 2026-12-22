@@ -5,7 +5,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ResultsMapperTest {
-    private val driver = Driver("test", "Test", "Driver", "TST", "British")
+    private val driver = Driver("test", "Test", "Driver", "British")
     private val team = Constructor("test", "Team", "British")
 
     @Test

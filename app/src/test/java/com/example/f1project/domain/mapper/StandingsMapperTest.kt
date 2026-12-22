@@ -94,7 +94,6 @@ class StandingsMapperTest {
         val dto = ConstructorStanding(
             position = "1",
             points = "500",
-            wins = "10",
             constructor = Constructor(
                 constructorId = "red_bull",
                 name = "Red Bull Racing",
@@ -111,7 +110,6 @@ class StandingsMapperTest {
         val dto = ConstructorStanding(
             position = "1",
             points = "600.5",
-            wins = "12",
             constructor = Constructor("ferrari", "Ferrari", "Italian")
         )
         val result = StandingsMapper.mapConstructor(dto)
@@ -121,9 +119,9 @@ class StandingsMapperTest {
     @Test
     fun `mapConstructorList mapuje cala liste`() {
         val dtos = listOf(
-            ConstructorStanding("1", "500", "10",
+            ConstructorStanding("1", "500",
                 Constructor("red_bull", "Red Bull Racing", "Austrian")),
-            ConstructorStanding("2", "400", "5",
+            ConstructorStanding("2", "400",
                 Constructor("ferrari", "Ferrari", "Italian"))
         )
         val results = StandingsMapper.mapConstructorList(dtos)
@@ -145,7 +143,7 @@ class StandingsMapperTest {
 
     @Test
     fun `konstruktor z pozycja zero nie otrzymuje fikcyjnej pozycji`() {
-        val dto = ConstructorStanding("0", "100", "0", Constructor("mclaren", "McLaren", "British"))
+        val dto = ConstructorStanding("0", "100", Constructor("mclaren", "McLaren", "British"))
         assertNull(StandingsMapper.mapConstructor(dto).position)
     }
 
@@ -163,7 +161,6 @@ class StandingsMapperTest {
     private fun buildDriverStanding(
         position: String? = "1",
         points: String = "300",
-        wins: String = "10",
         driverId: String = "max_verstappen",
         givenName: String = "Max",
         familyName: String = "Verstappen",
@@ -174,12 +171,10 @@ class StandingsMapperTest {
     ) = DriverStanding(
         position = position,
         points = points,
-        wins = wins,
         driver = Driver(
             driverId = driverId,
             givenName = givenName,
             familyName = familyName,
-            code = "VER",
             nationality = nationality
         ),
         constructors = constructors

@@ -21,7 +21,6 @@ data class RaceResult(
 
 // Czas wyścigu kierowcy
 data class RaceTime(
-    val millis: String?,
     @RequiredField val time: String
 ) : ApiDto
 

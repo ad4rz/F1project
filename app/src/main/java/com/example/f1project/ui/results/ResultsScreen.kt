@@ -1,10 +1,5 @@
 package com.example.f1project.ui.results
 
-import com.example.f1project.domain.SessionKind
-import com.example.f1project.R
-import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.f1project.util.formatPoints
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,16 +33,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.f1project.R
+import com.example.f1project.domain.SessionKind
 import com.example.f1project.domain.model.DomainResult
 import com.example.f1project.ui.theme.F1Dimens
-import com.example.f1project.ui.theme.ResponsiveScreen
-import com.example.f1project.ui.theme.rememberResponsiveContentPadding
 import com.example.f1project.ui.theme.PodiumColors
+import com.example.f1project.ui.theme.ResponsiveScreen
 import com.example.f1project.ui.theme.getFlag
+import com.example.f1project.ui.theme.responsiveContentPadding
 import com.example.f1project.ui.theme.teamColors
+import com.example.f1project.util.formatPoints
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -104,7 +104,7 @@ fun ResultsScreen(
                     )
                 }
                 else -> LazyColumn(
-                    contentPadding = rememberResponsiveContentPadding(),
+                    contentPadding = responsiveContentPadding(),
                     verticalArrangement = Arrangement.spacedBy(F1Dimens.listItemSpacing),
                     modifier = Modifier.fillMaxSize()
                 ) {
