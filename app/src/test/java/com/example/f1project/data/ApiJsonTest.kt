@@ -35,6 +35,17 @@ class ApiJsonTest {
         assertEquals(300, ttl("https://api.openf1.org/v1/session_result?session_key=100", 2026))
     }
 
+    @Test fun numericPathWithoutF1DoesNotSelectAnArchiveSeason() {
+        fun ttl(path: String, hint: Int? = null) = cacheSeconds("https://example.org/$path".toHttpUrl(), 2026, hint)
+        assertEquals(300, ttl("2008/results.json"))
+        assertEquals(300, ttl("2008.json"))
+        assertEquals(300, ttl("f1"))
+        assertEquals(300, ttl("f1/drivers/kubica.json"))
+        assertEquals(2_592_000, ttl("sessions?year=2008"))
+        assertEquals(300, ttl("f1/2008.json?year=2026"))
+        assertEquals(2_592_000, ttl("f1/2026.json?year=2026", 2008))
+    }
+
     @Test fun onlySuccessfulDataGetsASeasonTtl() {
         fun response(code: Int, control: String) = okhttp3.Response.Builder()
             .request(okhttp3.Request.Builder().url("https://api.jolpi.ca/ergast/f1/2008.json").build())

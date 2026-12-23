@@ -18,14 +18,14 @@ data class DomainConstructor(
 
 data class DomainDriverStanding(
     val position: Int?,
-    val points: Double,
+    val points: Double?,
     val driver: DomainDriver,
     val constructor: DomainConstructor?
 )
 
 data class DomainConstructorStanding(
     val position: Int?,
-    val points: Double,
+    val points: Double?,
     val constructor: DomainConstructor
 )
 
@@ -77,9 +77,9 @@ data class DomainConstructorProfile(
     val raceResults: List<DomainConstructorRaceResult>
 ) : DomainProfile
 
-// Punkty mogą być ułamkowe; nieznana pozycja jest reprezentowana przez null.
+// Punkty pochodzą z klasyfikacji. Brak danych (null) różni się od zera punktów.
 data class DomainSeasonStats(
-    val points: Double,
+    val points: Double?,
     val wins: Int,
     val podiums: Int
 )
@@ -88,7 +88,7 @@ data class DomainRaceResult(
     val round: Int,
     val raceName: String,
     val position: Int?,
-    val points: Double,
+    val points: Double?,
     val status: String,
     // Kwalifikacje do wyścigu głównego (null = brak danych)
     val qualifyingPosition: Int? = null,
@@ -103,7 +103,7 @@ data class DomainRaceResult(
 
 data class DomainSprintResult(
     val position: Int?,
-    val points: Double
+    val points: Double?
 )
 
 data class DomainConstructorRaceResult(
@@ -119,7 +119,7 @@ data class DomainConstructorRaceResult(
 data class DomainDriverResult(
     val fullName: String,
     val position: Int?,
-    val points: Double,
+    val points: Double?,
     val qualifyingPosition: Int? = null,
     val sprintPosition: Int? = null,
     val sprintPoints: Double? = null,

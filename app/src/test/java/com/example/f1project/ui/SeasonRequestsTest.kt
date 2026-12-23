@@ -77,8 +77,8 @@ class SeasonRequestsTest {
         vm.loadSeason("2024")
         vm.loadSeason("2025")
         advanceUntilIdle()
-        assertEquals(100.0, vm.uiState.value.drivers.single().points, 0.0)
-        assertEquals(100.0, vm.uiState.value.constructors.single().points, 0.0)
+        assertEquals(100.0, vm.uiState.value.drivers.single().points!!, 0.0)
+        assertEquals(100.0, vm.uiState.value.constructors.single().points!!, 0.0)
         assertFalse(vm.uiState.value.isLoading)
     }
 

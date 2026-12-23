@@ -28,7 +28,7 @@ class StandingsMapperTest {
     fun `mapDriver konwertuje punkty ze String na Double`() {
         val dto = buildDriverStanding(points = "247.5")
         val result = StandingsMapper.mapDriver(dto)
-        assertEquals(247.5, result.points, 0.001)
+        assertEquals(247.5, result.points!!, 0.001)
     }
 
     @Test
@@ -113,7 +113,7 @@ class StandingsMapperTest {
             constructor = Constructor("ferrari", "Ferrari", "Italian")
         )
         val result = StandingsMapper.mapConstructor(dto)
-        assertEquals(600.5, result.points, 0.001)
+        assertEquals(600.5, result.points!!, 0.001)
     }
 
     @Test
@@ -154,8 +154,14 @@ class StandingsMapperTest {
     }
 
     @Test
-    fun `nieskonczone punkty nie trafiaja do modelu`() {
-        assertEquals(0.0, StandingsMapper.mapDriver(buildDriverStanding(points = "NaN")).points, 0.0)
+    fun `brak punktow i bledne dane roznia sie od zera`() {
+        val driver = buildDriverStanding()
+        val constructor = driver.constructors!!.first()
+        for (points in listOf(null, "", "NaN", "Infinity")) {
+            assertNull(StandingsMapper.mapDriver(driver.copy(points = points)).points)
+            assertNull(StandingsMapper.mapConstructor(ConstructorStanding("1", points, constructor)).points)
+        }
+        assertEquals(0.0, StandingsMapper.mapDriver(driver.copy(points = "0")).points!!, 0.0)
     }
 
     private fun buildDriverStanding(

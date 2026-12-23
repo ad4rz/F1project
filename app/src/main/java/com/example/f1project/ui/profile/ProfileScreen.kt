@@ -84,11 +84,11 @@ private fun ProfileContent(state: ProfileUiState.Content, padding: PaddingValues
                 is DomainConstructorProfile -> ConstructorInfoCard(profile)
             }
         }
-        item { SeasonStatsCard(state.seasonPoints, stats.wins, stats.podiums) }
+        item { SeasonStatsCard(stats.points, stats.wins, stats.podiums) }
         if (state.partialData) {
             item { Text(stringResource(R.string.partial_sessions), style = MaterialTheme.typography.bodySmall) }
         }
-        if (state.seasonPoints == null) {
+        if (stats.points == null) {
             item {
                 Text(
                     text = stringResource(R.string.points_missing),

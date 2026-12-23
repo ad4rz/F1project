@@ -48,7 +48,7 @@ class ProfileViewModelTest {
     @Before fun givenProfile() {
         every { context.getString(R.string.error_network) } returns "offline"
         every { context.getString(R.string.profile_incomplete) } returns "incomplete"
-        val detail = DriverDetail("test", "Test", "Driver", null, "British", null)
+        val detail = DriverDetail("test", "Test", "Driver", null, "British")
         coEvery { api.getDriverDetail("test") } returns Response.success(
             ApiDriverDetailResponse(MRDataDriverDetail(DriverDetailTable(listOf(detail)))))
         val constructor = ConstructorDetail("test", "Team", "British")
@@ -74,14 +74,25 @@ class ProfileViewModelTest {
         assertEquals(ProfileUiState.Error(UiError(R.string.error_detail, "offline")), vm.uiState.value)
         coEvery { api.getDriverStandings("2025") } returns Response.success(standingsResponse("2025", "0"))
         vm.loadProfile()
-        assertEquals(0.0, vm.content().seasonPoints!!, 0.0)
+        assertEquals(0.0, vm.content().profile.seasonStats.points!!, 0.0)
         assertEquals(1, vm.content().profile.seasonStats.wins)
         assertTrue(vm.content().partialData)
     }
 
     @Test fun missingPointsAreDifferentFromAnOfficialZero() = runTest {
         coEvery { api.getDriverStandings("2025") } returns Response.success(standingsResponse("2024", "100"))
-        assertNull(viewModel().content().seasonPoints)
+        assertNull(viewModel().content().profile.seasonStats.points)
+    }
+
+    @Test fun missingTeamStandingDoesNotSumIndividualResults() = runTest {
+        coEvery { api.getConstructorStandings("2025") } returns Response.success(standingsResponse("2025", "NaN"))
+        assertNull(viewModel("constructorId").content().profile.seasonStats.points)
+    }
+
+    @Test fun rejectsRaceResultsFromAnotherSeason() = runTest {
+        coEvery { api.getSeasonResults("2025", "drivers", "test") } returns Response.success(
+            ApiSeasonResultsResponse(MRDataSeasonResults(SeasonResultsTable("2024", races))))
+        assertEquals(ProfileUiState.Error(UiError(R.string.error_detail, "incomplete")), viewModel().uiState.value)
     }
 
     @Test fun delayedSprintQualifyingKeepsOfficialDriverPoints() = runTest {
@@ -90,19 +101,18 @@ class ProfileViewModelTest {
         val vm = viewModel()
         val initial = vm.content().profile as DomainDriverProfile
         assertNull(initial.raceResults.single().sprintQualifyingPosition)
-        assertEquals(0.0, initial.seasonStats.points, 0.0)
+        assertEquals(0.0, initial.seasonStats.points!!, 0.0)
         deferred.complete(positions)
         val enriched = vm.content().profile as DomainDriverProfile
         assertEquals(3, enriched.raceResults.single().sprintQualifyingPosition)
-        assertEquals(0.0, enriched.seasonStats.points, 0.0)
+        assertEquals(0.0, enriched.seasonStats.points!!, 0.0)
     }
 
     @Test fun teamUsesConstructorEndpointsAndKeepsFractionalPoints() = runTest {
         coEvery { openF1.getSprintQualifyingForSeason(repo, "2025") } returns positions
         val state = viewModel("constructorId").content()
         val profile = state.profile as DomainConstructorProfile
-        assertEquals(17.5, state.seasonPoints!!, 0.0)
-        assertEquals(17.5, profile.seasonStats.points, 0.0)
+        assertEquals(17.5, profile.seasonStats.points!!, 0.0)
         assertEquals(3, profile.raceResults.single().driver1.sprintQualifyingPosition)
         coVerify(exactly = 1) { api.getSeasonResults("2025", "constructors", "test") }
         coVerify(exactly = 0) { api.getDriverStandings(any()) }

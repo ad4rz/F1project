@@ -35,9 +35,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
-    kotlinOptions {
-        jvmTarget = "11"
-    }
     buildFeatures {
         compose = true
     }
@@ -46,6 +43,26 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+    }
+}
+
+// MockK korzysta z Byte Buddy. Ładujemy agenta przy starcie testów, aby JVM
+// nie musiała dołączać go do już działającego procesu.
+val testAgent by configurations.creating {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+
+tasks.withType<Test>().configureEach {
+    val agent = objects.fileCollection().from(testAgent)
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        listOf("-javaagent:${agent.singleFile.absolutePath}")
+    })
 }
 
 dependencies {
@@ -76,6 +93,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
+    testAgent(libs.bytebuddy.agent)
     testImplementation(libs.kotlinx.coroutines.test)
 
     androidTestImplementation(libs.androidx.junit)

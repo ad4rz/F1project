@@ -18,7 +18,7 @@ internal enum class ProfileType(val path: String) {
 internal data class ProfileData(
     val detail: ProfileDetail,
     val team: String,
-    val seasonPoints: Double?,
+    val standingPoints: Double?,
     val races: List<SeasonResult>,
     val qualifying: List<SeasonQualifyingRace>?,
     val sprints: List<SeasonSprintRace>?
@@ -28,10 +28,10 @@ internal data class ProfileData(
     fun toProfile(sprintQualifying: Map<Int, List<DomainResult>> = emptyMap()): DomainProfile =
         when (detail) {
             is DriverDetail -> ProfileMapper.mapDriverProfile(
-                detail, team, races, qualifying.orEmpty(), sprints.orEmpty(), sprintQualifying, seasonPoints
+                detail, team, races, qualifying.orEmpty(), sprints.orEmpty(), sprintQualifying, standingPoints
             )
             is ConstructorDetail -> ProfileMapper.mapConstructorProfile(
-                detail, races, qualifying.orEmpty(), sprints.orEmpty(), sprintQualifying, seasonPoints
+                detail, races, qualifying.orEmpty(), sprints.orEmpty(), sprintQualifying, standingPoints
             )
         }
 }

@@ -23,9 +23,7 @@ internal sealed interface ProfileUiState {
     data class Error(val message: UiError) : ProfileUiState
     data class Content(
         val profile: DomainProfile,
-        val partialData: Boolean,
-        // Brak oficjalnej klasyfikacji różni się od zera zdobytych punktów.
-        val seasonPoints: Double?
+        val partialData: Boolean
     ) : ProfileUiState
 }
 
@@ -76,7 +74,7 @@ internal class ProfileViewModel(
         }
         val data = repository.getProfile(type, id, season)
         ensureActive()
-        val content = ProfileUiState.Content(data.toProfile(), data.partialData, data.seasonPoints)
+        val content = ProfileUiState.Content(data.toProfile(), data.partialData)
         state.value = content
 
         val positions = sprintQualifying.await()

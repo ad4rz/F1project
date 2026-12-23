@@ -136,7 +136,7 @@ class StandingsViewModelTest {
 
         viewModel.loadSeason("2025")
 
-        assertEquals(310.5, viewModel.uiState.value.drivers[0].points, 0.001)
+        assertEquals(310.5, viewModel.uiState.value.drivers[0].points!!, 0.001)
     }
 
     private fun buildDriverResponse(points: String = "300"): ApiResponse {

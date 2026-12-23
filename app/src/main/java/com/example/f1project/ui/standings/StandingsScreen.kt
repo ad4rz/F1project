@@ -91,7 +91,7 @@ fun StandingsScreen(
 @Composable
 private fun StandingRow(
     position: Int?, name: String, teamName: String?, nationality: String, teamId: String?,
-    points: Double, onClick: () -> Unit
+    points: Double?, onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val flag = getFlag(nationality)

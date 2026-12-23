@@ -61,6 +61,17 @@ object ProfileMapper {
             ?.position
             ?.takeIf { it > 0 }
 
+    // Numer w profilu musi być jednoznaczny dla wybranego sezonu.
+    private fun seasonNumber(races: List<SeasonResult>, driverId: String): String =
+        races.asSequence()
+            .flatMap { it.results.orEmpty() }
+            .filter { it.driver.driverId == driverId }
+            .mapNotNull { it.number?.trim() }
+            .filter { it.isNotEmpty() && it.all(Char::isDigit) }
+            .distinct()
+            .singleOrNull()
+            .orEmpty()
+
     // Profil kierowcy
 
     fun mapDriverProfile(
@@ -77,13 +88,14 @@ object ProfileMapper {
         val sprintByRound = sprintsByRound(sprintRaces)
 
         val raceResults = seasonResults.mapNotNull { race ->
-            val result = race.results?.firstOrNull() ?: return@mapNotNull null
+            val result = race.results?.firstOrNull { it.driver.driverId == detail.driverId }
+                ?: return@mapNotNull null
             val round = race.round.toPositionOrNull() ?: return@mapNotNull null
 
-            val sprint = sprintByRound[round]?.firstOrNull()?.let {
+            val sprint = sprintByRound[round]?.firstOrNull { it.driver.driverId == detail.driverId }?.let {
                 DomainSprintResult(
                     position = it.position.toPositionOrNull(),
-                    points   = it.points.toFiniteDoubleOrNull() ?: 0.0
+                    points   = it.points.toFiniteDoubleOrNull()
                 )
             }
 
@@ -91,10 +103,10 @@ object ProfileMapper {
                 round        = round,
                 raceName     = race.raceName,
                 position     = result.position.toPositionOrNull(),
-                points       = result.points.toFiniteDoubleOrNull() ?: 0.0,
+                points       = result.points.toFiniteDoubleOrNull(),
                 status       = result.status,
                 qualifyingPosition = qualiByRound[round]
-                    ?.firstOrNull()?.position.toPositionOrNull(),
+                    ?.firstOrNull { it.driver.driverId == detail.driverId }?.position.toPositionOrNull(),
                 sprint = sprint,
                 sprintQualifyingPosition = sprintQualifyingPosition(
                     sprintQualifying, round, detail.familyName
@@ -103,9 +115,7 @@ object ProfileMapper {
         }
 
         val stats = DomainSeasonStats(
-            points  = standingPoints ?: (raceResults.sumOf { it.points } +
-                    sprintRaces.flatMap { it.sprintResults.orEmpty() }
-                        .sumOf { it.points.toFiniteDoubleOrNull() ?: 0.0 }),
+            points  = standingPoints,
             wins    = raceResults.count { it.position == 1 },
             podiums = raceResults.count { it.position in 1..3 }
         )
@@ -114,7 +124,7 @@ object ProfileMapper {
             driver = DomainDriver(
                 driverId     = detail.driverId,
                 fullName     = "${detail.givenName} ${detail.familyName}",
-                number       = detail.permanentNumber ?: "",
+                number       = seasonNumber(seasonResults, detail.driverId),
                 nationality  = detail.nationality,
                 dateOfBirth  = detail.dateOfBirth ?: ""
             ),
@@ -142,7 +152,7 @@ object ProfileMapper {
         return DomainDriverResult(
             fullName = "${result.driver.givenName.orEmpty()} ${result.driver.familyName.orEmpty()}".trim(),
             position = result.position.toPositionOrNull(),
-            points   = result.points.toFiniteDoubleOrNull() ?: 0.0,
+            points   = result.points.toFiniteDoubleOrNull(),
             qualifyingPosition = qualifying?.position.toPositionOrNull(),
             sprintPosition = sprint?.position.toPositionOrNull(),
             sprintPoints   = sprint?.points.toFiniteDoubleOrNull(),
@@ -185,9 +195,7 @@ object ProfileMapper {
         val allResults = seasonResults.flatMap { it.results ?: emptyList() }
 
         val stats = DomainSeasonStats(
-            points  = standingPoints ?: (allResults.sumOf { it.points.toFiniteDoubleOrNull() ?: 0.0 } +
-                    sprintRaces.flatMap { it.sprintResults.orEmpty() }
-                        .sumOf { it.points.toFiniteDoubleOrNull() ?: 0.0 }),
+            points  = standingPoints,
             wins    = allResults.count { it.position.toPositionOrNull() == 1 },
             podiums = allResults.count { it.position.toPositionOrNull() in 1..3 }
         )

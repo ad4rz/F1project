@@ -85,15 +85,16 @@ class F1Repository(
                     ?.firstOrNull { it.constructor.constructorId == id }?.points
             }
 
-            val races = results.await().requireData().mrData.raceTable.races
-            if (races.any { it.results.isNullOrEmpty() }) {
+            val raceTable = results.await().requireData().mrData.raceTable
+            val races = raceTable.races
+            if (raceTable.season != season || races.any { it.results.isNullOrEmpty() }) {
                 throw IOException(context.getString(R.string.profile_incomplete))
             }
             // Brak kwalifikacji lub sprintów nie unieważnia wyników wyścigów.
             ProfileData(
                 detail = detail,
                 team = driver?.constructors?.firstOrNull()?.name.orEmpty(),
-                seasonPoints = points.toFiniteDoubleOrNull(),
+                standingPoints = points.toFiniteDoubleOrNull(),
                 races = races,
                 qualifying = qualifying.await().dataOrNull()?.mrData?.raceTable?.races,
                 sprints = sprints.await().dataOrNull()?.mrData?.raceTable?.races

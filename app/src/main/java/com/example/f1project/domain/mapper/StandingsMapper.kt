@@ -12,7 +12,7 @@ object StandingsMapper {
     fun mapDriver(dto: DriverStanding): DomainDriverStanding {
         return DomainDriverStanding(
             position = dto.position.toPositionOrNull(),
-            points   = dto.points.toFiniteDoubleOrNull() ?: 0.0,
+            points   = dto.points.toFiniteDoubleOrNull(),
             driver = DomainDriver(
                 driverId     = dto.driver.driverId ?: "",
                 fullName     = "${dto.driver.givenName ?: ""} ${dto.driver.familyName ?: ""}".trim(),
@@ -36,7 +36,7 @@ object StandingsMapper {
     fun mapConstructor(dto: ConstructorStanding): DomainConstructorStanding {
         return DomainConstructorStanding(
             position = dto.position.toPositionOrNull(),
-            points   = dto.points.toFiniteDoubleOrNull() ?: 0.0,
+            points   = dto.points.toFiniteDoubleOrNull(),
             constructor = DomainConstructor(
                 constructorId = dto.constructor.constructorId ?: "",
                 name          = dto.constructor.name ?: "",

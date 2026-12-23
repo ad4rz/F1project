@@ -9,8 +9,7 @@ data class DriverDetail(
     @RequiredField val givenName: String,
     @RequiredField val familyName: String,
     val dateOfBirth: String?,
-    @RequiredField val nationality: String,
-    val permanentNumber: String?
+    @RequiredField val nationality: String
 ) : ProfileDetail
 
 data class DriverDetailTable(

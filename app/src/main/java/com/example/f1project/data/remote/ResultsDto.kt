@@ -6,9 +6,9 @@ import com.google.gson.annotations.SerializedName
 
 // Pojedynczy wynik kierowcy w wyścigu
 data class RaceResult(
-    @RequiredField val number: String,
+    val number: String?,
     @RequiredField val position: String,
-    @RequiredField val points: String,
+    val points: String?,
     @SerializedName("Driver")
     @RequiredField val driver: Driver,
     @SerializedName("Constructor")

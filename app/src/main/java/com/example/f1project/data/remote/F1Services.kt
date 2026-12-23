@@ -16,8 +16,9 @@ import java.util.concurrent.TimeUnit
 
 internal fun cacheSeconds(url: HttpUrl, year: Int, sessionYear: Int? = null): Int {
     val path = url.pathSegments
+    val idx = path.indexOf("f1")
     val season = sessionYear ?: url.queryParameter("year")?.toIntOrNull()
-        ?: path.getOrNull(path.indexOf("f1") + 1)?.removeSuffix(".json")?.toIntOrNull()
+        ?: if (idx >= 0) path.getOrNull(idx + 1)?.removeSuffix(".json")?.toIntOrNull() else null
     return if (season != null && season < year) 30 * 24 * 60 * 60 else 5 * 60
 }
 

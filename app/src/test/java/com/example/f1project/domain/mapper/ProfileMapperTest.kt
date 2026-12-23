@@ -22,7 +22,7 @@ class ProfileMapperTest {
 
     private val detail = DriverDetail(
         driverId = "max_verstappen", givenName = "Max", familyName = "Verstappen",
-        dateOfBirth = "1997-09-30", nationality = "Dutch", permanentNumber = "1"
+        dateOfBirth = "1997-09-30", nationality = "Dutch"
     )
 
     private fun raceResult(position: String, points: String) = RaceResult(
@@ -72,7 +72,7 @@ class ProfileMapperTest {
         val r2 = profile.raceResults[1]
         assertEquals(4, r2.qualifyingPosition)
         assertEquals(2, r2.sprint?.position)
-        assertEquals(7.0, r2.sprint?.points ?: 0.0, 0.0)
+        assertEquals(7.0, r2.sprint!!.points!!, 0.0)
         assertEquals(5, r2.sprintQualifyingPosition)
         assertTrue(r2.hasSprintWeekend)
     }
@@ -100,7 +100,7 @@ class ProfileMapperTest {
         val profile = ProfileMapper.mapDriverProfile(detail, "Red Bull", races)
         assertEquals(3, profile.seasonStats.podiums)
         assertEquals(1, profile.seasonStats.wins)
-        assertEquals(3.5, profile.seasonStats.points, 0.0)
+        assertNull(profile.seasonStats.points)
         assertNull(profile.raceResults.first().position)
     }
 
@@ -116,13 +116,45 @@ class ProfileMapperTest {
     }
 
     @Test
-    fun `punkty ze sprintu sa sumowane ale podium sprintu nie jest podium GP`() {
+    fun `brak klasyfikacji nie powoduje sumowania punktow z wyscigu i sprintu`() {
         val races = listOf(SeasonResult("1", "GP", listOf(raceResult("4", "12.5"))))
         val sprints = listOf(SeasonSprintRace("1", "GP", listOf(raceResult("1", "8"))))
         val profile = ProfileMapper.mapDriverProfile(detail, "Red Bull", races, sprintRaces = sprints)
-        assertEquals(20.5, profile.seasonStats.points, 0.0)
+        assertNull(profile.seasonStats.points)
+        assertEquals(12.5, profile.raceResults.single().points!!, 0.0)
+        assertEquals(8.0, profile.raceResults.single().sprint!!.points!!, 0.0)
         assertEquals(0, profile.seasonStats.podiums)
         assertEquals(0, profile.seasonStats.wins)
+    }
+
+    @Test fun absentOrInvalidPointsDoNotProduceZeroForRaceOrSprint() {
+        val result = raceResult("4", "NaN")
+        val races = listOf(SeasonResult("1", "GP", listOf(result)))
+        val sprints = listOf(SeasonSprintRace("1", "GP", listOf(result.copy(points = null))))
+        val profile = ProfileMapper.mapDriverProfile(detail, "Red Bull", races, sprintRaces = sprints)
+        assertNull(profile.raceResults.single().points)
+        assertNull(profile.raceResults.single().sprint!!.points)
+    }
+
+    @Test fun seasonNumberBelongsToTheRequestedDriverAndMayDifferFromPermanentNumber() {
+        val other = raceResult("1", "25").copy(driver = driver.copy(driverId = "other"), number = "88")
+        val race = SeasonResult("1", "GP", listOf(other, raceResult("2", "18")))
+        val profile = ProfileMapper.mapDriverProfile(detail, "Red Bull", listOf(race))
+        assertEquals("1", profile.driver.number)
+        assertEquals(2, profile.raceResults.single().position)
+    }
+
+    @Test fun onlyAnUnambiguousNumberFromTheSeasonIsShown() {
+        fun race(round: String, number: String?) = SeasonResult(
+            round, "GP", listOf(raceResult("1", "25").copy(number = number))
+        )
+        fun number(vararg rounds: SeasonResult) =
+            ProfileMapper.mapDriverProfile(detail, "Red Bull", rounds.toList()).driver.number
+        assertEquals("33", number(race("1", null), race("2", "33"), race("5", "33")))
+        assertEquals("", number(race("10", "1"), race("2", "33"), race("5", "33")))
+        assertEquals("", number(race("10", "1"), race("2", "33")))
+        assertEquals("", number(race("1", null), race("2", " "), race("3", "N/A")))
+        assertEquals("", number())
     }
 
     @Test

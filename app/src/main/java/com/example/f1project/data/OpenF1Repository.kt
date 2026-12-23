@@ -163,5 +163,5 @@ class OpenF1Repository(
 
 sealed class OpenF1Result<out T> {
     data class Success<T>(val data: T) : OpenF1Result<T>()
-    data class Error(@androidx.annotation.StringRes val messageId: Int, val detail: String = "") : OpenF1Result<Nothing>()
+    data class Error(@param:androidx.annotation.StringRes val messageId: Int, val detail: String = "") : OpenF1Result<Nothing>()
 }

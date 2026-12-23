@@ -1,7 +1,6 @@
 package com.example.f1project.widget
 
 import android.content.Context
-import androidx.core.content.edit
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.work.*
@@ -54,11 +53,7 @@ class F1WidgetUpdateWorker(private val context: Context, params: WorkerParameter
     private suspend fun readSchedule(): NextSessions? {
         val schedule = (context.applicationContext as F1App).schedule
         schedule.load(cacheOnly = true).dataOrNull()?.let { return it }
-        val prefs = context.getSharedPreferences("f1_widget_prefs", Context.MODE_PRIVATE)
-        val now = System.currentTimeMillis()
-        val elapsed = now - prefs.getLong("last_network_fetch_ms", 0L)
-        if (elapsed in 0 until TimeUnit.HOURS.toMillis(1)) return null
-        prefs.edit { putLong("last_network_fetch_ms", now) }
+        if (!context.widgetRefreshStore.reserveWidgetFetch(System.currentTimeMillis())) return null
         return schedule.load().dataOrNull()
     }
 
