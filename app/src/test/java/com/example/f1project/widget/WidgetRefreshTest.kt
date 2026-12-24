@@ -1,12 +1,16 @@
 package com.example.f1project.widget
 
+import androidx.datastore.core.okio.OkioStorage
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.PreferencesSerializer
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -17,9 +21,13 @@ import org.junit.rules.TemporaryFolder
 class WidgetRefreshTest {
     @get:Rule val folder = TemporaryFolder()
 
-    private fun TestScope.store() = PreferenceDataStoreFactory.create(scope = backgroundScope) {
-        folder.root.resolve("widget.preferences_pb")
-    }
+    // Okio na JVM potrafi zastąpić istniejący plik także w testach na Windowsie.
+    private fun TestScope.store() = PreferenceDataStoreFactory.create(
+        storage = OkioStorage(FileSystem.SYSTEM, PreferencesSerializer) {
+            folder.root.resolve("widget.preferences_pb").toOkioPath()
+        },
+        scope = backgroundScope
+    )
 
     @Test fun permitsFirstRequestAndWaitsForAFullHour() = runTest {
         val store = store()
